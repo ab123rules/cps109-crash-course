@@ -178,6 +178,20 @@ def main():
     (HERE / "index.html").write_text(page, encoding="utf-8")
     print("Wrote index.html", len(page) // 1024, "KB")
 
+    # Standalone copy for ordinary hosting (Netlify etc.): the artifact viewer adds this
+    # skeleton itself, a plain web host does not. Only public/ gets published.
+    standalone = (
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        "<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);"
+        "padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px;"
+        "font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>\n"
+        "</head>\n<body>\n" + page + "\n</body>\n</html>\n"
+    )
+    (HERE / "public").mkdir(exist_ok=True)
+    (HERE / "public" / "index.html").write_text(standalone, encoding="utf-8")
+    print("Wrote public/index.html", len(standalone) // 1024, "KB")
+
 
 if __name__ == "__main__":
     main()

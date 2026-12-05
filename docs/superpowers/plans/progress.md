@@ -38,3 +38,4 @@ Minors: fixed input-naming labels (4) and weak hidden tests (count_digits(5) →
 Minors: fixed a11y — aria-keyshortcuts="p", On/Off ::after given empty alt text, aria-pressed on the room's pick, focus moves to the answer / hidden summary when the focused Reveal control disappears.
 Minors: Ruling: progress format bumped (true → 2) instead of a new storage key — keeps valid passes keyed by id per design.md while dropping visible-only ones — cost if wrong: students who passed in version 1 re-run those exercises once.
 Minors: suite after fixes — 41/41 models pass, 41/41 stubs fail, mock score updates, 0 overflow 1280/400 in presenter mode, 0 console errors.
+Hosting: build.py now also writes public/index.html (full HTML document) for Netlify; verified raw-served: CSS1Compat, Python ready, 41/41 models pass, 0 console errors. Ruling: Netlify publishes public/ only, so content.py/design.md/docs are not served — cost if wrong: none.
