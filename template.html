@@ -203,6 +203,8 @@ td.t { font-family: var(--f-mono); white-space: nowrap; font-variant-numeric: ta
 
 @media (max-width: 860px) {
   .presenter-toggle { width: auto; flex: none; gap: 8px; white-space: nowrap; }
+  .editor { font-size: 16px; }   /* below 16px, iOS zooms the page when the editor gets focus */
+  .timer { top: calc(env(safe-area-inset-top, 0px) + var(--rail-h, 64px)); }   /* sit below the sticky top strip */
   .notes h3, .growth, .quiz, .exercise { scroll-margin-top: 88px; }   /* clear the sticky top strip */
   .app { grid-template-columns: minmax(0, 1fr); }
   .rail { position: sticky; top: env(safe-area-inset-top, 0px); height: auto; z-index: 10; flex-direction: row; align-items: center; gap: 12px; overflow-x: auto; overflow-y: hidden;
@@ -307,16 +309,30 @@ function hl(src) {
 function highlightAll(root) { root.querySelectorAll("pre.code code").forEach(c => { c.innerHTML = hl(c.textContent); }); }
 const codeBlock = src => '<pre class="code"><code>' + esc(src) + "</code></pre>";
 function topicProgress(t) { const ids = t.exercises.map(e => e.id); return [ids.filter(isPassed).length, ids.length]; }
-function callsItself(src, fname) {
-  const lines = src.split("\n");
-  const start = lines.findIndex(l => new RegExp("^def\\s+" + fname + "\\s*\\(").test(l));
-  if (start < 0) return false;
-  for (let i = start + 1; i < lines.length; i++) {
-    const l = lines[i];
-    if (l.trim() && !/^[ \t]/.test(l)) break;
-    if (new RegExp("\\b" + fname + "\\s*\\(").test(l.split("#")[0])) return true;
+/* Mirrors recursion_ok() in build.py: "Use recursion without loops or comprehensions.
+   A recursive helper function is allowed." */
+function stripCode(src) {
+  return src.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, '""')
+            .replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, '""')
+            .replace(/#[^\n]*/g, "");
+}
+function recursionCheck(src, fname) {
+  const code = stripCode(src);
+  if (!new RegExp("^def\\s+" + fname + "\\s*\\(", "m").test(code)) return { ok: false, reason: `${fname} is not defined` };
+  if (/\b(for|while)\b/.test(code)) return { ok: false, reason: "uses a loop or comprehension" };
+  const lines = code.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(\s*)def\s+(\w+)\s*\(/);
+    if (!m) continue;
+    const indent = m[1].length, name = m[2], body = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const l = lines[j];
+      if (l.trim() && l.length - l.trimStart().length <= indent) break;
+      body.push(l);
+    }
+    if (new RegExp("\\b" + name + "\\s*\\(").test(body.join("\n"))) return { ok: true, reason: "" };
   }
-  return false;
+  return { ok: false, reason: "never calls itself" };
 }
 
 /* ---------- nav ---------- */
@@ -383,8 +399,8 @@ function exerciseHTML(ex) {
   return `<article class="exercise ${isPassed(ex.id) ? "passed" : ""}" id="ex-${ex.id}">
     <div class="ex-head"><h4>${esc(ex.title)}</h4>${ex.level ? `<span class="lvl">${esc(ex.level)}</span>` : ""}<span class="badge-pass" ${isPassed(ex.id) ? "" : "hidden"}>✓ Passed</span></div>
     <p class="prompt">${esc(ex.prompt)}</p>
-    ${ex.mustRecurse ? `<div class="must-rec">Must be recursive: <code>${esc(ex.mustRecurse)}</code> has to call itself.</div>` : ""}
-    <textarea class="editor" id="ed-${ex.id}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code for ${esc(ex.title)}">${esc(draft ?? ex.stub)}</textarea>
+    ${ex.mustRecurse ? `<div class="must-rec">Recursion only: no loops or comprehensions. A recursive helper function is allowed.</div>` : ""}
+    <textarea class="editor" id="ed-${ex.id}" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code for ${esc(ex.title)}">${esc(draft ?? ex.stub)}</textarea>
     <div class="ex-actions">
       <button class="btn primary" data-run ${pyReady ? "" : "disabled"}>Run tests</button>
       <button class="btn" data-hint>Hint (${ex.hints.length})</button>
@@ -405,14 +421,14 @@ function decodeHidden(ex) {
 }
 function runVisible(ex, src) {
   const visible = JSON.parse(window.pyRun(src, JSON.stringify(ex.tests)));
-  const recursionOk = !ex.mustRecurse || callsItself(src, ex.mustRecurse);
-  return { visible, hidden: null, pending: !visible.error, recursionOk, passed: false };
+  const rc = ex.mustRecurse ? recursionCheck(src, ex.mustRecurse) : { ok: true, reason: "" };
+  return { visible, hidden: null, pending: !visible.error, recursionOk: rc.ok, recursionReason: rc.reason, passed: false };
 }
 function runHidden(ex, src, partial) {
   const hidden = JSON.parse(window.pyRun(src, decodeHidden(ex)));
   const visibleOk = !partial.visible.error && partial.visible.tests.every(t => t.ok);
   const hiddenOk = !hidden.error && hidden.tests.length > 0 && hidden.tests.every(t => t.ok);
-  return { visible: partial.visible, hidden, pending: false, recursionOk: partial.recursionOk, passed: visibleOk && hiddenOk && partial.recursionOk };
+  return { visible: partial.visible, hidden, pending: false, recursionOk: partial.recursionOk, recursionReason: partial.recursionReason, passed: visibleOk && hiddenOk && partial.recursionOk };
 }
 function runExercise(ex, src) {           /* synchronous version, used by checks */
   const partial = runVisible(ex, src);
@@ -429,7 +445,7 @@ function renderResult(res, ex, outcome, presenter) {
     h += pending
       ? `<div class="summary">${vp} of ${vt} visible tests passed</div>`
       : `<div class="summary ${passed ? "ok" : "no"}">${passed ? "All visible and hidden tests passed." : `${vp} of ${vt} visible tests passed`}</div>`;
-    if (!recursionOk) h += `<div class="err">${esc(ex.mustRecurse)} never calls itself. On the exam an iterative answer to the recursion question scores zero.</div>`;
+    if (!recursionOk) h += `<div class="err">${esc(ex.mustRecurse)} ${esc(outcome.recursionReason || "never calls itself")}. The exam's recursion question says to use recursion without loops or comprehensions, and an iterative answer scores zero.</div>`;
     h += visible.tests.map((t, i) => `<div class="test ${t.ok ? "ok" : "no"}"><span class="mark">${t.ok ? "✓" : "✗"}</span><div><pre>${esc(testLabel(ex.tests[i]))}</pre>${t.ok ? "" : `<div class="detail">${esc(t.detail)}</div>`}</div></div>`).join("");
     const failed = hidden ? hidden.tests.map((t, i) => t.ok ? null : ex.hidden_labels[i]).filter(x => x !== null) : [];
     h += pending
@@ -578,7 +594,8 @@ function renderHome() {
       <li>A syntax error anywhere stops the file from running. Run it before time is up.</li>
       <li>The recursion question has to be solved recursively. An iterative solution scores 0.</li>
       <li>Return values; don't print them. The tests use <code>assertEqual</code> on what the function returns.</li>
-      <li>Read the asserts in the provided tests. They show exactly what's expected, including edge cases.</li>
+      <li>Read the asserts in the provided tests. They show exactly what's expected, including edge cases. <code>assertIs(x, True)</code> and <code>assertIsNone</code> mean you must return exactly <code>True</code>, <code>False</code> or <code>None</code>, and many questions check that you return a new list and leave the input unchanged.</li>
+      <li>The professor's 18 practice questions (three per area) show the exam's difficulty. Exercises tagged <strong>Exam level</strong> on this site are written to match them; do the official set too.</li>
       <li>The exam runs on lab machines with no personal computers. Local Python docs open from the app launcher (search <code>Python3.13Doc</code>), and <code>help(str)</code> works too.</li>
       <li>Not expected as dedicated questions: sets, tuples, <code>zip</code>, <code>map</code>, <code>lambda</code>, inheritance, <code>else</code>/<code>finally</code> on try.</li>
     </ul>
@@ -764,4 +781,9 @@ document.addEventListener("keydown", e => {
 window.addEventListener("hashchange", () => { stopIndex = -1; render(); });
 setPresenter(store.get("presenter", false) === true);
 render();
+
+/* On phones the rail is a sticky strip; the mock-exam timer sticks just below it. */
+function syncRailHeight() { document.documentElement.style.setProperty("--rail-h", document.querySelector(".rail").offsetHeight + "px"); }
+syncRailHeight();
+window.addEventListener("resize", syncRailHeight);
 </script>

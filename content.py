@@ -932,25 +932,44 @@ sum_list([])        = 0                  <- base case
 ...then answers return upward: 6, 10, 12
 ```
 
-## Recursion on "lists of lists"
-When an item might itself be a list, recurse on that item. A loop inside a recursive function is fine as long as the function calls itself.
+## No loops, no comprehensions
+The professor's practice questions all say: **"Use recursion without loops or comprehensions."** So `for`, `while` and `[x for x in ...]` are out, even alongside a recursive call. The checker on this site enforces the same rule.
+
+## Need an index? Use a helper
+The practice questions also allow **a recursive helper function**. When the answer is a position, or you need a running count, let the helper carry it as an extra parameter.
+
+```
+def first_space(text):
+    return first_space_from(text, 0)       # start the search at index 0
+
+def first_space_from(text, i):
+    if i == len(text):                     # ran off the end: not found
+        return None
+    if text[i] == " ":
+        return i
+    return first_space_from(text, i + 1)   # same text, next index
+```
+
+The helper never slices, so it can report the original index directly.
+
+## Lists of lists
+When an item might itself be a list, recurse on that item **and** on the rest of the list.
 
 ```
 def nested_sum(lst):
-    total = 0
-    for item in lst:
-        if isinstance(item, list):
-            total += nested_sum(item)   # recurse into the sub-list
-        else:
-            total += item
-    return total
+    if lst == []:
+        return 0
+    first = lst[0]
+    if isinstance(first, list):
+        return nested_sum(first) + nested_sum(lst[1:])
+    return first + nested_sum(lst[1:])
 ```
 
 !! Forgetting `return` on the recursive line makes the function return `None`, and the caller then crashes with `int + NoneType`.
 
 !! No reachable base case means `RecursionError: maximum recursion depth exceeded`. In the Week 8 demo that happened after about 967 calls. The lecture's own `factorial` with base case `n == 1` does this for `factorial(0)`.
 
-!! On the exam, if the question says recursive, a loop-only solution scores zero. The checker here flags functions that never call themselves.
+!! On the exam, an iterative solution to the recursion question scores zero. The checker here flags functions that never call themselves and any `for` or `while`, including comprehensions.
 """,
     "quizzes": [
         {
@@ -1053,8 +1072,8 @@ def nested_sum(lst):
             "mustRecurse": "nested_sum",
             "prompt": "lst contains numbers and lists, which can themselves contain numbers and lists to any depth. Return the total of every number.",
             "stub": "def nested_sum(lst):\n    '''\n    nested_sum([1, [2, 3], [4, [5]]]) returns 15\n    '''\n    pass\n",
-            "solution": "def nested_sum(lst):\n    total = 0\n    for item in lst:\n        if isinstance(item, list):\n            total += nested_sum(item)\n        else:\n            total += item\n    return total\n",
-            "hints": ["isinstance(item, list) tells you whether to recurse.", "A loop over the items is allowed here; the recursion handles the depth."],
+            "solution": "def nested_sum(lst):\n    if lst == []:\n        return 0\n    first = lst[0]\n    if isinstance(first, list):\n        return nested_sum(first) + nested_sum(lst[1:])\n    return first + nested_sum(lst[1:])\n",
+            "hints": ["isinstance(first, list) tells you whether the first item needs its own recursive call.", "No loops: handle lst[0], then recurse on lst[1:]."],
             "tests": [
                 T("nested_sum([1, [2, 3], [4, [5]]])", "15"),
                 T("nested_sum([])", "0"),
@@ -1832,10 +1851,390 @@ HIDDEN = {
     ],
 }
 
+# ---------------------------------------------------------------- exam-level exercises
+# Modelled on the professor's 18 practice questions (Downloads/practice_questions):
+# a short scenario, every edge rule in the docstring, None for "not found",
+# new list/dict returned with the input left unchanged, exact True/False/None.
+# They are original questions, not copies of the professor's.
+EX = "Exam level"
+
+EXAM_LEVEL = {
+    "loops": [
+        {
+            "id": "longest_streak",
+            "title": "longest_streak",
+            "level": EX,
+            "prompt": "A step counter records one number per day. Return the length of the longest run of consecutive days that reach the goal.",
+            "stub": "def longest_streak(values, goal):\n    '''Return the length of the longest run of consecutive values >= goal.\n\n    values is a list of integers in day order. A value equal to goal\n    counts. An empty list, or one where no value reaches goal, gives 0.\n\n    longest_streak([5, 7, 2, 8, 9, 9, 1], 5) -> 3\n    longest_streak([1, 2], 5) -> 0\n    '''\n    pass\n",
+            "solution": "def longest_streak(values, goal):\n    best = 0\n    current = 0\n    for v in values:\n        if v >= goal:\n            current += 1\n            if current > best:\n                best = current\n        else:\n            current = 0          # the run is broken\n    return best\n",
+            "hints": ["Track two numbers: the current run and the best run so far.", "Update best inside the loop, so a run that reaches the end of the list still counts."],
+            "tests": [
+                T("longest_streak([5, 7, 2, 8, 9, 9, 1], 5)", "3"),
+                T("longest_streak([1, 2], 5)", "0"),
+                T("longest_streak([], 3)", "0"),
+                T("longest_streak([5], 5)", "1"),
+                T("longest_streak([6, 6, 1, 6], 5)", "2"),
+            ],
+            "hidden": [
+                T("longest_streak([9, 9, 9], 1)", "3", label="the run reaches the end"),
+                T("longest_streak([1, 5, 1, 5], 5)", "1", label="several single-day runs"),
+                T("longest_streak([-1, -1, 0], -1)", "3", label="a negative goal"),
+            ],
+        },
+        {
+            "id": "first_repeat",
+            "title": "first_repeat",
+            "level": EX,
+            "prompt": "Return the first word that shows up for a second time, or None if every word is different.",
+            "stub": "def first_repeat(words):\n    '''Return the first word whose second appearance comes earliest.\n\n    words is a list of strings. Compare exactly, including case.\n    Return None if no word appears twice.\n\n    first_repeat([\"a\", \"b\", \"b\", \"a\"]) -> \"b\"\n    first_repeat([\"x\", \"y\"]) -> None\n    '''\n    pass\n",
+            "solution": "def first_repeat(words):\n    seen = []\n    for w in words:\n        if w in seen:\n            return w            # the first second appearance\n        seen.append(w)\n    return None\n",
+            "hints": ["Keep a list (or set) of the words you've already seen.", "Return as soon as you meet a word that is already in it. Return None after the loop."],
+            "tests": [
+                T('first_repeat(["a", "b", "b", "a"])', '"b"'),
+                T('first_repeat(["x", "y", "z"])', "None"),
+                T("first_repeat([])", "None"),
+                T('first_repeat(["Go", "go", "Go"])', '"Go"'),
+                T('first_repeat(["p", "q", "p", "q"])', '"p"'),
+            ],
+            "hidden": [
+                T('first_repeat(["", ""])', '""', label="empty strings count as words"),
+                T('first_repeat(["a", "b", "c", "c", "a"])', '"c"', label="repeat near the end"),
+                T('first_repeat(["k"])', "None", label="one word"),
+            ],
+        },
+        {
+            "id": "trend_labels",
+            "title": "trend_labels",
+            "level": EX,
+            "prompt": "Label each reading as \"up\", \"down\" or \"same\" compared with the one before it.",
+            "stub": "def trend_labels(temps):\n    '''Return a new list describing each change between neighbouring readings.\n\n    temps is a list of numbers. For each reading after the first, give\n    \"up\" if it is higher than the previous one, \"down\" if lower and\n    \"same\" if equal. Fewer than two readings give []. Leave temps unchanged.\n\n    trend_labels([3, 5, 5, 2]) -> [\"up\", \"same\", \"down\"]\n    '''\n    pass\n",
+            "solution": "def trend_labels(temps):\n    labels = []\n    for i in range(1, len(temps)):          # start at 1: compare with i - 1\n        if temps[i] > temps[i - 1]:\n            labels.append(\"up\")\n        elif temps[i] < temps[i - 1]:\n            labels.append(\"down\")\n        else:\n            labels.append(\"same\")\n    return labels\n",
+            "hints": ["You need positions, so loop with range. Start at 1 so temps[i - 1] exists.", "The result has one item fewer than temps."],
+            "tests": [
+                T("trend_labels([3, 5, 5, 2])", '["up", "same", "down"]'),
+                T("trend_labels([7])", "[]"),
+                T("trend_labels([])", "[]"),
+                T("trend_labels([1.5, 1.0])", '["down"]'),
+            ],
+            "hidden": [
+                T("trend_labels([0, 0, 0])", '["same", "same"]', label="no change at all"),
+                T("trend_labels([-2, -1])", '["up"]', label="negative readings"),
+                T("t", "[1, 2]", setup="t = [1, 2]\nr = trend_labels(t)", label="input left unchanged"),
+            ],
+        },
+    ],
+    "grids": [
+        {
+            "id": "row_winners",
+            "title": "row_winners",
+            "level": EX,
+            "prompt": "Each row holds one heat's race times as points. Return the column of the highest score in every row.",
+            "stub": "def row_winners(scores):\n    '''Return a list with the column index of the largest value in each row.\n\n    scores is a list of non-empty rows of integers. If a row has a tie for\n    the largest value, use the leftmost column. No rows gives [].\n\n    row_winners([[3, 9, 2], [7, 1, 7]]) -> [1, 0]\n    '''\n    pass\n",
+            "solution": "def row_winners(scores):\n    result = []\n    for row in scores:\n        best = 0                          # column of the best so far\n        for c in range(1, len(row)):\n            if row[c] > row[best]:        # strictly greater keeps the leftmost tie\n                best = c\n        result.append(best)\n    return result\n",
+            "hints": ["Track the best column index, not the best value.", "Use > rather than >= so a tie keeps the leftmost column."],
+            "tests": [
+                T("row_winners([[3, 9, 2], [7, 1, 7]])", "[1, 0]"),
+                T("row_winners([[5]])", "[0]"),
+                T("row_winners([])", "[]"),
+            ],
+            "hidden": [
+                T("row_winners([[-4, -2, -9]])", "[1]", label="all negative"),
+                T("row_winners([[2, 2, 2]])", "[0]", label="three-way tie"),
+                T("row_winners([[1, 2], [2, 1], [0, 0]])", "[1, 0, 0]", label="several rows"),
+            ],
+        },
+        {
+            "id": "trees_on_edge",
+            "title": "trees_on_edge",
+            "level": EX,
+            "prompt": "A park map marks trees with \"T\". Count the trees on the outer edge of the map.",
+            "stub": "def trees_on_edge(grid):\n    '''Return how many \"T\" cells lie on the border of the grid.\n\n    grid is a rectangular list of rows of \"T\" or \".\". The border is the\n    first and last row and the first and last column. Count each cell once.\n    An empty grid gives 0.\n\n    trees_on_edge([[\"T\", \".\", \"T\"],\n                   [\".\", \"T\", \".\"],\n                   [\"T\", \"T\", \".\"]]) -> 4\n    '''\n    pass\n",
+            "solution": "def trees_on_edge(grid):\n    count = 0\n    for r in range(len(grid)):\n        for c in range(len(grid[r])):\n            on_edge = r == 0 or r == len(grid) - 1 or c == 0 or c == len(grid[r]) - 1\n            if on_edge and grid[r][c] == \"T\":\n                count += 1\n    return count\n",
+            "hints": ["Loop over every cell by index and test whether it is on the border.", "Checking one combined condition per cell means a corner is never counted twice."],
+            "tests": [
+                T('trees_on_edge([["T", ".", "T"], [".", "T", "."], ["T", "T", "."]])', "4"),
+                T("trees_on_edge([])", "0"),
+                T('trees_on_edge([["T"]])', "1"),
+                T('trees_on_edge([["T", "T"], ["T", "T"]])', "4"),
+            ],
+            "hidden": [
+                T('trees_on_edge([["T"], ["T"], ["."]])', "2", label="single column"),
+                T("trees_on_edge([[]])", "0", label="a row with no columns"),
+                T('trees_on_edge([["T"] * 4 for _ in range(4)])', "12", label="inside trees are skipped"),
+            ],
+        },
+        {
+            "id": "transpose",
+            "title": "transpose",
+            "level": EX,
+            "prompt": "Turn the rows of a grid into its columns, returning a new grid.",
+            "stub": "def transpose(grid):\n    '''Return a new grid whose rows are the columns of grid.\n\n    grid is rectangular. Row r of the result is column r of grid, read top\n    to bottom. A grid with no rows or no columns gives []. Leave grid\n    unchanged.\n\n    transpose([[1, 2, 3], [4, 5, 6]]) -> [[1, 4], [2, 5], [3, 6]]\n    '''\n    pass\n",
+            "solution": "def transpose(grid):\n    if grid == [] or grid[0] == []:\n        return []\n    result = []\n    for c in range(len(grid[0])):          # one new row per column\n        new_row = []\n        for r in range(len(grid)):\n            new_row.append(grid[r][c])\n        result.append(new_row)\n    return result\n",
+            "hints": ["The outer loop goes over columns, the inner loop over rows.", "Handle the empty cases first: grid == [] or grid[0] == []."],
+            "tests": [
+                T("transpose([[1, 2, 3], [4, 5, 6]])", "[[1, 4], [2, 5], [3, 6]]"),
+                T("transpose([[7]])", "[[7]]"),
+                T("transpose([])", "[]"),
+            ],
+            "hidden": [
+                T("transpose([[1], [2]])", "[[1, 2]]", label="single column"),
+                T("transpose([[], []])", "[]", label="rows with no columns"),
+                T("g", "[[1, 2]]", setup="g = [[1, 2]]\nr = transpose(g)", label="input left unchanged"),
+            ],
+        },
+    ],
+    "dicts": [
+        {
+            "id": "team_of",
+            "title": "team_of",
+            "level": EX,
+            "prompt": "Flip a dictionary of team rosters into a dictionary that gives each player's team.",
+            "stub": "def team_of(rosters):\n    '''Return a dictionary mapping each player to their team.\n\n    rosters maps a team name to a list of player names. If a player is on\n    more than one roster, keep the team that comes first in rosters.\n\n    team_of({\"Red\": [\"A\", \"B\"], \"Blue\": [\"C\"]}) -> {\"A\": \"Red\", \"B\": \"Red\", \"C\": \"Blue\"}\n    '''\n    pass\n",
+            "solution": "def team_of(rosters):\n    result = {}\n    for team in rosters:\n        for player in rosters[team]:\n            if player not in result:      # the first team wins\n                result[player] = team\n    return result\n",
+            "hints": ["Loop over the teams, then over each team's list.", "Only add a player who isn't already a key."],
+            "tests": [
+                T('team_of({"Red": ["A", "B"], "Blue": ["C"]})', '{"A": "Red", "B": "Red", "C": "Blue"}'),
+                T("team_of({})", "{}"),
+                T('team_of({"X": []})', "{}"),
+            ],
+            "hidden": [
+                T('team_of({"R": ["A"], "B": ["A"]})', '{"A": "R"}', label="player on two teams"),
+                T('team_of({"T": ["Z", "Z"]})', '{"Z": "T"}', label="listed twice on one team"),
+                T('team_of({"Up": ["a"], "Down": ["b", "a"]})', '{"a": "Up", "b": "Down"}', label="repeat in a later team"),
+            ],
+        },
+        {
+            "id": "stock_after",
+            "title": "stock_after",
+            "level": EX,
+            "prompt": "Fill orders from a stock dictionary, skipping any order the shop can't cover.",
+            "stub": "def stock_after(stock, orders):\n    '''Return a new dictionary of what is left after filling the orders.\n\n    stock maps an item to the quantity on hand. orders is a list of\n    (item, quantity) pairs, handled in order. Fill an order only if the item\n    is in stock and enough is left; otherwise skip it. Keep items whose\n    quantity reaches 0. Leave stock unchanged.\n\n    stock_after({\"pen\": 5}, [(\"pen\", 2), (\"pen\", 4)]) -> {\"pen\": 3}\n    '''\n    pass\n",
+            "solution": "def stock_after(stock, orders):\n    left = dict(stock)                   # a copy, so stock is unchanged\n    for item, qty in orders:\n        if item in left and left[item] >= qty:\n            left[item] -= qty\n    return left\n",
+            "hints": ["Copy the dictionary first with dict(stock).", "An order that can't be filled is skipped; later, smaller orders can still go through."],
+            "tests": [
+                T('stock_after({"pen": 5}, [("pen", 2), ("pen", 4)])', '{"pen": 3}'),
+                T('stock_after({"a": 1}, [("b", 1)])', '{"a": 1}'),
+                T("stock_after({}, [])", "{}"),
+                T('stock_after({"pen": 5, "ink": 1}, [("ink", 1), ("pen", 5)])', '{"pen": 0, "ink": 0}'),
+            ],
+            "hidden": [
+                T("s", '{"x": 2}', setup='s = {"x": 2}\nr = stock_after(s, [("x", 2)])', label="input left unchanged"),
+                T('stock_after({"x": 3}, [("x", 4), ("x", 3)])', '{"x": 0}', label="a skipped order, then a smaller one"),
+                T('stock_after({"a": 2}, [("a", 1), ("a", 1), ("a", 1)])', '{"a": 0}', label="runs out partway"),
+            ],
+        },
+    ],
+    "exceptions": [
+        {
+            "id": "price_of",
+            "title": "price_of",
+            "level": EX,
+            "prompt": "Work out a line total from a price list and a typed quantity, using try/except for both kinds of bad input.",
+            "stub": "def price_of(prices, item, qty_text):\n    '''Return prices[item] * int(qty_text).\n\n    Look up the item first, then convert the quantity. Use dictionary\n    indexing and try/except: return \"Unknown item\" for a KeyError and\n    \"Bad quantity\" for a ValueError.\n\n    price_of({\"tea\": 2}, \"tea\", \"3\") -> 6\n    price_of({\"tea\": 2}, \"cake\", \"1\") -> \"Unknown item\"\n    '''\n    pass\n",
+            "solution": "def price_of(prices, item, qty_text):\n    try:\n        price = prices[item]\n    except KeyError:\n        return \"Unknown item\"\n    try:\n        qty = int(qty_text)\n    except ValueError:\n        return \"Bad quantity\"\n    return price * qty\n",
+            "hints": ["Two separate try blocks make the order of the checks explicit.", "int(\" 2 \") is 2, but int(\"two\") raises ValueError."],
+            "tests": [
+                T('price_of({"tea": 2}, "tea", "3")', "6"),
+                T('price_of({"tea": 2}, "cake", "1")', '"Unknown item"'),
+                T('price_of({"tea": 2}, "tea", "two")', '"Bad quantity"'),
+                T('price_of({"tea": 2.5}, "tea", " 2 ")', "5.0"),
+            ],
+            "hidden": [
+                T('price_of({}, "x", "y")', '"Unknown item"', label="both problems: the item is checked first"),
+                T('price_of({"a": 3}, "a", "0")', "0", label="a quantity of zero"),
+                T('price_of({"a": 3}, "a", "1.5")', '"Bad quantity"', label="a decimal quantity"),
+            ],
+        },
+        {
+            "id": "average_valid",
+            "title": "average_valid (catch and raise)",
+            "level": EX,
+            "prompt": "Average the entries that are numbers, skipping the rest. If none are, raise ValueError.",
+            "stub": "def average_valid(entries):\n    '''Return the average of the entries that float() can convert.\n\n    entries is a list of strings. Skip any entry where float() raises\n    ValueError. If no entry converts, raise ValueError.\n\n    average_valid([\"4\", \"x\", \"6\"]) -> 5.0\n    average_valid([\"a\"]) raises ValueError\n    '''\n    pass\n",
+            "solution": "def average_valid(entries):\n    total = 0\n    count = 0\n    for e in entries:\n        try:\n            total += float(e)\n            count += 1\n        except ValueError:\n            pass                          # skip this entry\n    if count == 0:\n        raise ValueError(\"no valid entries\")\n    return total / count\n",
+            "hints": ["Keep a total and a count. Put the try inside the loop.", "After the loop, raise ValueError if the count is still 0."],
+            "tests": [
+                T('average_valid(["4", "x", "6"])', "5.0"),
+                T('average_valid(["2.5"])', "2.5"),
+                T('average_valid(["a"])', raises="ValueError"),
+                T("average_valid([])", raises="ValueError"),
+            ],
+            "hidden": [
+                T('average_valid(["1", "2", "3", "n/a"])', "2.0", label="one bad entry at the end"),
+                T('average_valid([" 3 "])', "3.0", label="spaces around a number"),
+                T('average_valid(["-1", "1"])', "0.0", label="the average is zero"),
+            ],
+        },
+    ],
+    "recursion": [
+        {
+            "id": "steps_to_one",
+            "title": "steps_to_one",
+            "level": EX,
+            "mustRecurse": "steps_to_one",
+            "prompt": "Count the steps to reach 1, halving even numbers and subtracting 1 from odd ones. Recursion only: no loops or comprehensions.",
+            "stub": "def steps_to_one(n):\n    '''Return how many steps it takes to bring n down to 1.\n\n    n is a positive integer. Each step halves n if it is even, or subtracts 1\n    if it is odd. Use recursion without loops or comprehensions.\n\n    steps_to_one(10) -> 4      (10, 5, 4, 2, 1)\n    steps_to_one(1) -> 0\n    '''\n    pass\n",
+            "solution": "def steps_to_one(n):\n    if n == 1:\n        return 0\n    if n % 2 == 0:\n        return 1 + steps_to_one(n // 2)\n    return 1 + steps_to_one(n - 1)\n",
+            "hints": ["Base case: n == 1 takes 0 steps.", "One step, plus the steps for whatever n becomes."],
+            "tests": [
+                T("steps_to_one(1)", "0"),
+                T("steps_to_one(8)", "3"),
+                T("steps_to_one(7)", "4"),
+                T("steps_to_one(10)", "4"),
+            ],
+            "hidden": [
+                T("steps_to_one(2)", "1", label="smallest even number"),
+                T("steps_to_one(15)", "6", label="several odd numbers in a row"),
+                T("steps_to_one(1024)", "10", label="a large power of two"),
+            ],
+        },
+        {
+            "id": "last_index",
+            "title": "last_index (helper allowed)",
+            "level": EX,
+            "mustRecurse": "last_index",
+            "prompt": "Return the index of the last occurrence of target, or None. Recursion only; a recursive helper function is allowed.",
+            "stub": "def last_index(lst, target):\n    '''Return the zero-based index of the last item equal to target.\n\n    Return None if target is not in lst. Use recursion without loops or\n    comprehensions. A recursive helper function is allowed.\n\n    last_index([1, 2, 1, 3], 1) -> 2\n    last_index([], 5) -> None\n    '''\n    pass\n",
+            "solution": "def last_index(lst, target):\n    return last_index_from(lst, target, len(lst) - 1)   # start at the end\n\n\ndef last_index_from(lst, target, i):\n    if i < 0:\n        return None\n    if lst[i] == target:\n        return i\n    return last_index_from(lst, target, i - 1)\n",
+            "hints": ["A helper with an index parameter lets you report the original position.", "Search from the end (len(lst) - 1) down to 0, so the first match you find is the last one."],
+            "tests": [
+                T("last_index([1, 2, 1, 3], 1)", "2"),
+                T("last_index([], 5)", "None"),
+                T('last_index(["a"], "a")', "0"),
+                T("last_index([4, 4], 5)", "None"),
+            ],
+            "hidden": [
+                T("last_index([0, 0, 0], 0)", "2", label="every item matches"),
+                T("last_index([1, 2, 3], 3)", "2", label="match at the end"),
+                T('last_index(["x", "y"], "x")', "0", label="match only at the start"),
+            ],
+        },
+        {
+            "id": "squeeze",
+            "title": "squeeze",
+            "level": EX,
+            "mustRecurse": "squeeze",
+            "prompt": "Collapse each run of the same character into one copy. Recursion only: no loops or comprehensions.",
+            "stub": "def squeeze(text):\n    '''Return text with each run of identical neighbouring characters\n    reduced to a single character. Compare exactly, including case.\n    Use recursion without loops or comprehensions.\n\n    squeeze(\"aabccc\") -> \"abc\"\n    squeeze(\"abba\") -> \"aba\"\n    '''\n    pass\n",
+            "solution": "def squeeze(text):\n    if len(text) <= 1:\n        return text\n    if text[0] == text[1]:\n        return squeeze(text[1:])          # drop the first of a pair\n    return text[0] + squeeze(text[1:])\n",
+            "hints": ["Compare the first two characters.", "If they match, the first one is redundant: recurse on text[1:] without it."],
+            "tests": [
+                T('squeeze("aabccc")', '"abc"'),
+                T('squeeze("")', '""'),
+                T('squeeze("abc")', '"abc"'),
+                T('squeeze("aaaa")', '"a"'),
+            ],
+            "hidden": [
+                T('squeeze("aAa")', '"aAa"', label="case matters"),
+                T('squeeze("abba")', '"aba"', label="a run in the middle"),
+                T('squeeze("  x")', '" x"', label="spaces count as characters"),
+            ],
+        },
+    ],
+    "classes": [
+        {
+            "id": "thermostat",
+            "title": "Thermostat",
+            "level": EX,
+            "prompt": "Complete the class. A thermostat starts at a target of 20 in \"off\" mode. set_target accepts 10 to 30 only. update switches modes based on the room temperature.",
+            "stub": "class Thermostat:\n    '''A thermostat with a target temperature and a mode.\n\n    t = Thermostat()      # t.target is 20, t.mode is \"off\"\n    t.set_target(25)      -> True   (t.target is 25)\n    t.set_target(40)      -> False  (t.target stays 25)\n    t.update(22)          -> None   (t.mode is \"heat\")\n    '''\n\n    def __init__(self):\n        '''Set target to 20 and mode to \"off\".'''\n        pass\n\n    def set_target(self, temp):\n        '''If 10 <= temp <= 30, store it and return True.\n        Otherwise leave target unchanged and return False.'''\n        pass\n\n    def update(self, current):\n        '''Set mode to \"heat\" if current is more than 1 below target,\n        \"cool\" if more than 1 above, otherwise \"off\". Return None.'''\n        pass\n",
+            "solution": "class Thermostat:\n    def __init__(self):\n        self.target = 20\n        self.mode = \"off\"\n\n    def set_target(self, temp):\n        if 10 <= temp <= 30:\n            self.target = temp\n            return True\n        return False\n\n    def update(self, current):\n        if current < self.target - 1:\n            self.mode = \"heat\"\n        elif current > self.target + 1:\n            self.mode = \"cool\"\n        else:\n            self.mode = \"off\"\n",
+            "hints": ["Return True or False exactly. The tests check with `is`.", "update changes self.mode and has no return statement."],
+            "tests": [
+                T("(t.target, t.mode)", '(20, "off")', setup="t = Thermostat()"),
+                T("t.set_target(25)", "True", setup="t = Thermostat()"),
+                T("(t.set_target(31), t.target)", "(False, 20)", setup="t = Thermostat()"),
+                T("t.mode", '"heat"', setup="t = Thermostat()\nt.update(17)"),
+                T("t.mode", '"cool"', setup="t = Thermostat()\nt.update(22)"),
+                T("t.update(20)", "None", setup="t = Thermostat()"),
+            ],
+            "hidden": [
+                T("(t.set_target(10), t.set_target(30), t.target)", "(True, True, 30)", setup="t = Thermostat()", label="both limits are allowed"),
+                T("t.mode", '"off"', setup="t = Thermostat()\nt.update(17)\nt.update(21)", label="exactly 1 away is off"),
+                T("b.target", "20", setup="a = Thermostat()\nb = Thermostat()\na.set_target(12)", label="thermostats are independent"),
+            ],
+        },
+        {
+            "id": "locker",
+            "title": "Locker and swap_contents",
+            "level": EX,
+            "prompt": "Complete the Locker class and the separate swap_contents function, which works on two Locker objects.",
+            "stub": "class Locker:\n    '''A locker holds at most one item.\n\n    a = Locker(7)          # a.number is 7, a.contents is None\n    a.store(\"bag\")         -> True\n    a.store(\"hat\")         -> False   (still holds \"bag\")\n    a.take()               -> \"bag\"   (now empty)\n    '''\n\n    def __init__(self, number):\n        '''Store number and set contents to None.'''\n        pass\n\n    def store(self, item):\n        '''If empty, put item in and return True. Otherwise return False.'''\n        pass\n\n    def take(self):\n        '''Remove and return the contents (None if empty).'''\n        pass\n\n\ndef swap_contents(a, b):\n    '''Swap the contents of two Locker objects. Return None.'''\n    pass\n",
+            "solution": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.contents = None\n\n    def store(self, item):\n        if self.contents is not None:\n            return False\n        self.contents = item\n        return True\n\n    def take(self):\n        item = self.contents\n        self.contents = None\n        return item\n\n\ndef swap_contents(a, b):\n    a.contents, b.contents = b.contents, a.contents\n",
+            "hints": ["take must save the contents before emptying the locker.", "swap_contents is a plain function: it reads and changes a.contents and b.contents."],
+            "tests": [
+                T("(a.number, a.contents)", "(7, None)", setup="a = Locker(7)"),
+                T('a.store("bag")', "True", setup="a = Locker(7)"),
+                T('(a.store("hat"), a.contents)', '(False, "bag")', setup='a = Locker(7)\na.store("bag")'),
+                T("(a.take(), a.contents)", '("bag", None)', setup='a = Locker(7)\na.store("bag")'),
+                T("(a.contents, b.contents)", '(None, "x")', setup='a = Locker(1)\nb = Locker(2)\na.store("x")\nswap_contents(a, b)'),
+            ],
+            "hidden": [
+                T("a.take()", "None", setup="a = Locker(3)", label="take from an empty locker"),
+                T('a.store("new")', "True", setup='a = Locker(3)\na.store("old")\na.take()', label="store again after take"),
+                T("(a.contents, b.contents)", '("p", "q")', setup='a = Locker(1)\nb = Locker(2)\na.store("p")\nb.store("q")\nswap_contents(a, b)\nswap_contents(a, b)', label="swapping twice restores both"),
+            ],
+        },
+    ],
+}
+
+MOCK_EXAM_LEVEL = [
+    {
+        "id": "mock_cut_at_stop",
+        "title": "Q1 · Iteration: cut_at_stop",
+        "area": "Iteration with conditions",
+        "prompt": "Return the words that come before the first stop word, as a new list.",
+        "stub": "def cut_at_stop(words, stop):\n    '''Return a new list of the words before the first word equal to stop.\n\n    Compare exactly, including case. If stop never appears, return all\n    the words. Leave words unchanged.\n\n    cut_at_stop([\"go\", \"on\", \"STOP\", \"x\"], \"STOP\") -> [\"go\", \"on\"]\n    '''\n    pass\n",
+        "solution": "def cut_at_stop(words, stop):\n    result = []\n    for w in words:\n        if w == stop:\n            break\n        result.append(w)\n    return result\n",
+        "hints": ["Build a new list and break out of the loop at the stop word."],
+        "tests": [
+            T('cut_at_stop(["go", "on", "STOP", "x"], "STOP")', '["go", "on"]'),
+            T('cut_at_stop([], "x")', "[]"),
+            T('cut_at_stop(["a"], "a")', "[]"),
+            T('cut_at_stop(["a", "b"], "z")', '["a", "b"]'),
+        ],
+        "hidden": [
+            T('cut_at_stop(["stop", "STOP"], "STOP")', '["stop"]', label="case matters"),
+            T('cut_at_stop(["x", "x"], "x")', "[]", label="stop word repeated"),
+            T("r is not w", "True", setup='w = ["a"]\nr = cut_at_stop(w, "z")', label="returns a new list"),
+        ],
+    },
+    {
+        "id": "mock_fill_gaps",
+        "title": "Q2 · 2D lists: fill_gaps",
+        "area": "Two-dimensional lists",
+        "prompt": "Fill each missing reading (None) with the last real value to its left in the same row, or 0 if there isn't one.",
+        "stub": "def fill_gaps(grid):\n    '''Return a new grid with every None replaced.\n\n    Replace each None with the nearest real value to its left in the same\n    row, or 0 if the row has no real value before it. Each row starts fresh.\n    Leave grid unchanged.\n\n    fill_gaps([[1, None, None, 4], [None, 2]]) -> [[1, 1, 1, 4], [0, 2]]\n    '''\n    pass\n",
+        "solution": "def fill_gaps(grid):\n    result = []\n    for row in grid:\n        new_row = []\n        last = 0                       # each row starts fresh\n        for cell in row:\n            if cell is None:\n                new_row.append(last)\n            else:\n                new_row.append(cell)\n                last = cell\n        result.append(new_row)\n    return result\n",
+        "hints": ["Keep a 'last real value' variable and reset it to 0 at the start of every row.", "Build new rows; don't assign into grid."],
+        "tests": [
+            T("fill_gaps([[1, None, None, 4]])", "[[1, 1, 1, 4]]"),
+            T("fill_gaps([[None, 2]])", "[[0, 2]]"),
+            T("fill_gaps([])", "[]"),
+            T("fill_gaps([[3, None], [None, 7]])", "[[3, 3], [0, 7]]"),
+        ],
+        "hidden": [
+            T("g", "[[None, 1]]", setup="g = [[None, 1]]\nr = fill_gaps(g)", label="input left unchanged"),
+            T("fill_gaps([[]])", "[[]]", label="an empty row"),
+            T("fill_gaps([[0, None]])", "[[0, 0]]", label="zero is a real value"),
+        ],
+    },
+]
+
+# Easiest exercises, replaced by the exam-level ones above.
+REMOVED = {"long_words", "count_value", "column_sums", "flatten", "group_by_length",
+           "total_by_customer", "sum_digits", "count_occurrences",
+           "mock_count_in_range", "mock_find_position"}
+LEVEL_ORDER = {"Warm-up": 0, "Core": 1, EX: 2, "Stretch": 3}
+
 TOPICS = [REFRESHER, LOOPS, GRIDS, DICTS, EXCEPTIONS, RECURSION, CLASSES, BIGO]
 
 for _topic in TOPICS:
     _topic["exercises"].extend(NEW_EXERCISES.get(_topic["id"], []))
+    _topic["exercises"].extend(EXAM_LEVEL.get(_topic["id"], []))
+    _topic["exercises"] = sorted((e for e in _topic["exercises"] if e["id"] not in REMOVED),
+                                 key=lambda e: LEVEL_ORDER.get(e.get("level"), 1))
+MOCK[:] = MOCK_EXAM_LEVEL + [e for e in MOCK if e["id"] not in REMOVED]
 for _ex in [e for t in TOPICS for e in t["exercises"]] + MOCK:
     if _ex["id"] in HIDDEN:
         _ex.setdefault("hidden", []).extend(HIDDEN[_ex["id"]])

@@ -39,3 +39,10 @@ Minors: fixed a11y — aria-keyshortcuts="p", On/Off ::after given empty alt tex
 Minors: Ruling: progress format bumped (true → 2) instead of a new storage key — keeps valid passes keyed by id per design.md while dropping visible-only ones — cost if wrong: students who passed in version 1 re-run those exercises once.
 Minors: suite after fixes — 41/41 models pass, 41/41 stubs fail, mock score updates, 0 overflow 1280/400 in presenter mode, 0 console errors.
 Hosting: build.py now also writes public/index.html (full HTML document) for Netlify; verified raw-served: CSS1Compat, Python ready, 41/41 models pass, 0 console errors. Ruling: Netlify publishes public/ only, so content.py/design.md/docs are not served — cost if wrong: none.
+Practice-set alignment (professor's 18 practice questions, Downloads/practice_questions):
+Ruling: wrote original exam-level questions in the same style instead of copying the professor's 18 — they are the professor's material, the Netlify site is public, and students already have them — cost if wrong: students practise on near-equivalents rather than the exact set (Overview points them to it).
+Strictness: runner now requires exact True/False/None (incl. inside tuples/lists), like assertIs/assertIsNone — strict_check RED→GREEN.
+Recursion rule now matches the practice questions: no for/while/comprehensions, recursive helper allowed (build.py recursion_ok + template recursionCheck) — RED→GREEN; caught nested_sum's own loop, solution and notes rewritten.
+Content: +15 exam-level exercises (loops 3, 2D 3, dicts 2, exceptions 2, recursion 3, classes 2), mock Q1/Q2 replaced (cut_at_stop, fill_gaps); removed 8 easiest exercises; 48 exercises verified.
+Brython bug: float("x") raised TypeError (CPython: ValueError) — runner wraps float for student code; average_valid RED in browser → GREEN.
+Phone: editor 16px under 860px (stops iOS focus zoom), autocorrect off, mock timer sticks below the top strip (RED overlap → GREEN 62px); 375px: 0 overflow, 0 console errors.

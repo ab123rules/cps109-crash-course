@@ -16,6 +16,20 @@ class _Capture:
         pass
 
 
+_real_float = builtins.float
+
+
+def _float(*args):
+    # Brython raises TypeError for float("x"); CPython (and the exam) raise ValueError.
+    # Re-raise as ValueError so try/except ValueError behaves as it will on the lab machines.
+    try:
+        return _real_float(*args)
+    except TypeError as e:
+        if args and isinstance(args[0], str):
+            raise ValueError(str(e))
+        raise
+
+
 def _no_input(*args):
     raise RuntimeError("input() is not available here. Exam questions pass values as arguments instead.")
 
@@ -43,6 +57,13 @@ def _err_text(e, src_name):
 
 
 def _same(got, exp):
+    # Like assertIs / assertIsNone in the course's unittest files: True, False and None
+    # must be returned exactly (1, 0 or "" do not count).
+    if exp is None or isinstance(exp, bool) or got is None or isinstance(got, bool):
+        return got is exp
+    if isinstance(exp, (list, tuple)) and isinstance(got, (list, tuple)):
+        # check element by element so (0, 20) does not pass for (False, 20)
+        return type(got) is type(exp) and len(got) == len(exp) and all(_same(g, e) for g, e in zip(got, exp))
     if isinstance(got, float) or isinstance(exp, float):
         try:
             return abs(got - exp) < 1e-9
@@ -56,7 +77,7 @@ def run_code(src, tests_json):
     old_out, old_err = sys.stdout, sys.stderr
     sys.stdout = out
     sys.stderr = out
-    ns = {"__name__": "student", "input": _no_input}
+    ns = {"__name__": "student", "input": _no_input, "float": _float}
     result = {"error": None, "tests": [], "output": ""}
     src_name = "your_code.py"
     try:

@@ -98,16 +98,37 @@ def md(src):
     return "\n".join(out)
 
 
-def calls_itself(src, fname):
-    m = re.search(r"^def " + re.escape(fname) + r"\s*\(.*?$", src, re.M)
-    if not m:
-        return False
-    body = []
-    for line in src[m.end():].split("\n")[1:]:
-        if line.strip() and not line.startswith((" ", "\t")):
-            break
-        body.append(line.split("#")[0])
-    return re.search(r"\b" + re.escape(fname) + r"\s*\(", "\n".join(body)) is not None
+def _strip_code(src):
+    """Remove strings and comments so keywords inside them don't count."""
+    src = re.sub(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'', '""', src)
+    src = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', src)
+    return re.sub(r"#[^\n]*", "", src)
+
+
+def recursion_ok(src, fname):
+    """The professor's rule: 'Use recursion without loops or comprehensions.
+    A recursive helper function is allowed.' Returns (ok, reason).
+    Mirrored by recursionCheck() in template.html."""
+    code = _strip_code(src)
+    if not re.search(r"^def\s+" + re.escape(fname) + r"\s*\(", code, re.M):
+        return False, f"{fname} is not defined"
+    if re.search(r"\b(for|while)\b", code):
+        return False, "uses a loop or comprehension"
+    lines = code.split("\n")
+    recursive = False
+    for i, line in enumerate(lines):
+        m = re.match(r"^(\s*)def\s+(\w+)\s*\(", line)
+        if not m:
+            continue
+        indent, name = len(m.group(1)), m.group(2)
+        body = []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= indent:
+                break
+            body.append(nxt)
+        if re.search(r"\b" + re.escape(name) + r"\s*\(", "\n".join(body)):
+            recursive = True
+    return (True, "") if recursive else (False, "never calls itself")
 
 
 def verify(ex):
@@ -130,9 +151,11 @@ def verify(ex):
     if all(r["ok"] for r in stub["tests"]):
         print("STUB PASSES (tests too weak)", ex["id"])
         return False
-    if ex.get("mustRecurse") and not calls_itself(ex["solution"], ex["mustRecurse"]):
-        print("NOT RECURSIVE", ex["id"])
-        return False
+    if ex.get("mustRecurse"):
+        ok_rec, why = recursion_ok(ex["solution"], ex["mustRecurse"])
+        if not ok_rec:
+            print("RECURSION RULE BROKEN", ex["id"], why)
+            return False
     return True
 
 
