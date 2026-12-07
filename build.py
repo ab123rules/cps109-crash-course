@@ -9,6 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import content  # noqa: E402
+import tracer  # noqa: E402
 
 RUNNER_SRC = (HERE / "runner.py").read_text(encoding="utf-8")
 runner_ns = {}
@@ -65,6 +66,11 @@ def md(src):
         elif s.startswith("!! "):
             flush()
             out.append('<div class="callout trap"><span class="callout-label">Trap</span><p>' + inline(s[3:]) + "</p></div>")
+        elif s.startswith("TRACE: "):
+            flush()
+            name = s[7:].strip()
+            assert name in content.TRACE_DEMOS, "unknown TRACE demo " + name
+            out.append('<div class="trace-slot" data-trace="' + html.escape(name) + '"></div>')
         elif s.startswith("TIP: "):
             flush()
             out.append('<div class="callout tip"><span class="callout-label">Tip</span><p>' + inline(s[5:]) + "</p></div>")
@@ -164,7 +170,17 @@ def export(ex):
     out = {k: v for k, v in ex.items() if k != "hidden"}
     out["hidden_labels"] = [t["label"] for t in ex["hidden"]]
     out["hidden_tests_enc"] = base64.b64encode(json.dumps(ex["hidden"]).encode("utf-8")).decode("ascii")
+    out.pop("demo", None)
+    out["trace"] = make_trace(ex["solution"], *tracer.demo_for(ex), name=ex["id"])
     return out
+
+
+def make_trace(code, call, setup=None, name=""):
+    """Step-by-step recording for the "Watch it run" player; fails the build if empty or cut off."""
+    tr = tracer.record(code, call, setup)
+    if not tr["steps"] or tr.get("truncated"):
+        sys.exit(f"TRACE PROBLEM {name}: {len(tr['steps'])} steps, truncated={tr.get('truncated', False)}")
+    return tr
 
 
 def main():
@@ -194,6 +210,7 @@ def main():
     data = {
         "topics": [dict(t, notes=md(t["notes"]), exercises=[export(e) for e in t["exercises"]]) for t in content.TOPICS],
         "mock": [export(e) for e in content.MOCK],
+        "traces": {k: make_trace(d["code"], d["call"], d.get("setup"), name=k) for k, d in content.TRACE_DEMOS.items()},
     }
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     tpl = (HERE / "template.html").read_text(encoding="utf-8")

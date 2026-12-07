@@ -201,7 +201,65 @@ td.t { font-family: var(--f-mono); white-space: nowrap; font-variant-numeric: ta
 :root[data-presenter] .presenter-hint { display: block; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
+/* "Watch it run" player */
+.tracer { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.tracer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tr-call { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.tr-call code { white-space: pre-wrap; }
+.tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.tr-code { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 0; overflow-x: auto; font-family: var(--f-mono); font-size: .82rem; line-height: 1.6; align-self: start; }
+.tr-line { display: grid; grid-template-columns: 2.2em 1.4em max-content; padding-right: 12px; }
+.tr-line .ln { color: var(--muted); text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; user-select: none; }
+.tr-line .arrow { color: var(--accent); font-weight: 700; text-align: center; }
+.tr-line.cur { background: var(--accent-soft); }
+.tr-line.cur .ln { color: var(--accent); font-weight: 600; }
+.tr-line.cur.ret { background: var(--pass-soft); } .tr-line.cur.ret .arrow, .tr-line.cur.ret .ln { color: var(--pass); }
+.tr-line.cur.exc { background: var(--fail-soft); } .tr-line.cur.exc .arrow, .tr-line.cur.exc .ln { color: var(--fail); }
+.tr-state { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tr-frame { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tr-frame.outer { opacity: .62; }
+.tr-frame.active { border-color: var(--accent); }
+.tr-fn { font-family: var(--f-mono); font-size: .8rem; font-weight: 600; color: var(--muted); }
+.tr-frame.active .tr-fn { color: var(--accent); }
+.tr-var { display: grid; grid-template-columns: minmax(3.5em, max-content) minmax(0, 1fr); gap: 2px 10px; align-items: start; font-size: .85rem; }
+.tr-name { font-family: var(--f-mono); font-weight: 600; padding-top: 1px; }
+.tr-val { font-family: var(--f-mono); min-width: 0; overflow-x: auto; overflow-wrap: anywhere; }
+.tr-val > .txt { padding: 0 4px; border-radius: 4px; }
+.tr-note { display: block; font-family: var(--f-body); font-size: .76rem; color: var(--muted); }
+.chg { background: var(--mark); color: var(--mark-ink); }
+@media (prefers-reduced-motion: no-preference) { .chg { animation: tr-flash .6s ease-out; } @keyframes tr-flash { from { box-shadow: 0 0 0 3px var(--mark); } to { box-shadow: 0 0 0 0 transparent; } } }
+.tr-grid { border-collapse: separate; border-spacing: 3px; width: auto; font-size: .85rem; }
+.tr-grid th, .tr-grid td { border: 0; padding: 0; }
+.tr-grid th { background: none; color: var(--muted); font-size: .68rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: center; padding: 0 2px; }
+.tr-grid td.cell { min-width: 2.3em; height: 2em; text-align: center; vertical-align: middle; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 0 5px; white-space: nowrap; }
+.tr-grid tr.row-here td.cell { border-color: var(--accent); }
+.tr-grid td.cell.here { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+.tr-grid td.cell.chg { background: var(--mark); color: var(--mark-ink); border-color: var(--mark); }
+.tr-grid td.side { font-family: var(--f-body); font-size: .74rem; color: var(--muted); white-space: nowrap; padding-left: 6px; text-align: left; }
+.tr-grid td.side b { color: var(--accent); font-family: var(--f-mono); }
+.tr-list { display: flex; flex-wrap: wrap; gap: 3px; align-items: flex-start; }
+.tr-box { display: flex; flex-direction: column; align-items: center; min-width: 2.3em; }
+.tr-box > span:first-child { border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 2px 6px; min-width: 100%; text-align: center; white-space: nowrap; }
+.tr-box.here > span:first-child { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+.tr-box.chg { background: none; } .tr-box.chg > span:first-child { background: var(--mark); color: var(--mark-ink); border-color: var(--mark); }
+.tr-box .ix { font-size: .66rem; color: var(--muted); }
+.tr-box .ptr { font-size: .68rem; color: var(--accent); font-weight: 600; }
+.tr-empty { color: var(--muted); font-size: .85rem; }
+.tr-status { font-size: .92rem; font-weight: 600; min-height: 1.6em; }
+.tr-status code { font-weight: 600; }
+.tr-controls { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.tr-controls .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 40px; padding: 6px 10px; }
+.tr-controls .btn svg { width: 16px; height: 16px; fill: currentColor; }
+.tr-controls .play { min-width: 92px; }
+.tr-controls input[type=range] { flex: 1 1 160px; min-width: 120px; accent-color: var(--accent); }
+.tr-count { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr-controls select { font: inherit; font-size: .85rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 36px; }
+.tr-keys { margin: 0; font-size: .78rem; color: var(--muted); }
+.trace-slot { scroll-margin-top: 24px; }
+
 @media (max-width: 860px) {
+  .trace-slot { scroll-margin-top: 88px; }
+  .tr-keys { display: none; }
   .presenter-toggle { width: auto; flex: none; gap: 8px; white-space: nowrap; }
   .editor { font-size: 16px; }   /* below 16px, iOS zooms the page when the editor gets focus */
   .timer { top: calc(env(safe-area-inset-top, 0px) + var(--rail-h, 64px)); }   /* sit below the sticky top strip */
@@ -410,7 +468,8 @@ function exerciseHTML(ex) {
     </div>
     <ol class="hints" hidden></ol>
     <div class="results" aria-live="polite"></div>
-    <div class="solution" hidden><span class="stdout-label">Model solution</span>${codeBlock(ex.solution)}</div>
+    <div class="solution" hidden><span class="stdout-label">Model solution</span>${codeBlock(ex.solution)}
+      ${ex.trace ? `<button class="btn btn-sm" data-watch aria-expanded="false">Watch it run</button><div class="tracer-host"></div>` : ""}</div>
   </article>`;
 }
 /* ---------- running visible + hidden tests ---------- */
@@ -538,11 +597,204 @@ function wireExercise(ex, onResult) {
     hintBtn.disabled = shown >= ex.hints.length;
   });
   el.querySelector("[data-reset]").addEventListener("click", () => { ta.value = ex.stub; sizeEditor(ta); store.set("draft:" + ex.id, null); res.innerHTML = ""; });
+  const watch = el.querySelector("[data-watch]"), host = el.querySelector(".tracer-host");
+  if (watch) watch.addEventListener("click", () => {
+    if (!host._player) host._player = mountTracer(host, ex.trace);
+    const open = watch.getAttribute("aria-expanded") !== "true";
+    host.hidden = !open;
+    if (!open) host._player.pause(); else host._player.focus();
+    watch.setAttribute("aria-expanded", open ? "true" : "false");
+    watch.textContent = open ? "Hide the run" : "Watch it run";
+  });
   solBtn.addEventListener("click", () => {
-    if (!sol.hidden) { sol.hidden = true; solBtn.textContent = "Show solution"; return; }
+    if (!sol.hidden) { sol.hidden = true; solBtn.textContent = "Show solution"; if (host && host._player) host._player.pause(); return; }
     if (!armed) { armed = true; solBtn.textContent = "Sure? Click again"; solBtn.classList.add("armed"); setTimeout(() => { if (armed) { armed = false; solBtn.textContent = "Show solution"; solBtn.classList.remove("armed"); } }, 3500); return; }
     armed = false; solBtn.classList.remove("armed"); sol.hidden = false; solBtn.textContent = "Hide solution";
   });
+}
+
+/* ---------- "Watch it run" player ----------
+   Replays a trace recorded by tracer.py at build time (CPython). Each step is the moment
+   before a line runs ("l"), a function returning ("r"), or an exception passing through ("e").
+   Values: repr string, {l:[...],id} list, {t:[...]} tuple, {d:[[k,v]],id} dict, {o,a,id} object. */
+const ROW_NAMES = ["r", "row", "i"], COL_NAMES = ["c", "col", "j"];
+const PTR_NAMES = new Set(["i", "j", "k", "r", "c", "idx", "index", "pos", "best", "lo", "hi", "mid", "left", "right", "start", "end", "col", "row"]);
+const isInt = v => typeof v === "string" && /^-?\d+$/.test(v);
+const isGridVal = v => v && v.l && v.l.length > 0 && v.l.every(r => r && r.l && r.l.every(x => typeof x === "string"));
+const isFlatVal = v => v && v.l && v.l.every(x => typeof x === "string");
+function valText(v) {
+  if (typeof v === "string") return v;
+  if (v.l) return "[" + v.l.map(valText).join(", ") + (v.more ? ", …" : "") + "]";
+  if (v.t) return "(" + v.t.map(valText).join(", ") + (v.t.length === 1 ? "," : "") + ")";
+  if (v.d) return "{" + v.d.map(([k, x]) => k + ": " + valText(x)).join(", ") + "}";
+  if (v.o) return v.o + "(" + v.a.map(([k, x]) => k + "=" + valText(x)).join(", ") + ")";
+  return String(v);
+}
+const ICON = {
+  first: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg>',
+  back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 2v12L3 8z"/></svg>',
+  fwd: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l9-6z"/></svg>',
+  last: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg>',
+  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg>',
+  pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>'
+};
+function mountTracer(host, trace) {
+  const steps = trace.steps, last = steps.length;          /* index `last` = finished */
+  const lines = trace.code.replace(/\n$/, "").split("\n");
+  const call = (trace.setup ? trace.setup + "\n" : "") + trace.call;
+  host.innerHTML = `<div class="tracer" tabindex="0" role="group" aria-label="Step-by-step run of ${esc(trace.call)}">
+    <div class="tr-call"><span class="stdout-label">Running</span><code>${esc(call)}</code></div>
+    <div class="tr-body">
+      <pre class="tr-code">${lines.map((l, i) => `<div class="tr-line" data-ln="${i + 1}"><span class="ln">${i + 1}</span><span class="arrow"></span><span>${hl(l) || " "}</span></div>`).join("")}</pre>
+      <div class="tr-state"></div>
+    </div>
+    <div class="tr-status" aria-live="polite"></div>
+    <div class="tr-controls">
+      <button class="btn" data-a="first" aria-label="Back to the start" title="Start (Home)">${ICON.first}</button>
+      <button class="btn" data-a="back" aria-label="Step back" title="Step back (←)">${ICON.back}</button>
+      <button class="btn primary play" data-a="play" title="Play or pause (Space)">${ICON.play}<span>Play</span></button>
+      <button class="btn" data-a="fwd" aria-label="Step forward" title="Step forward (→)">${ICON.fwd}</button>
+      <button class="btn" data-a="last" aria-label="Jump to the end" title="End (End)">${ICON.last}</button>
+      <input type="range" min="0" max="${last}" value="0" aria-label="Step">
+      <span class="tr-count"></span>
+      <select aria-label="Speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="180">4×</option></select>
+    </div>
+    <p class="tr-keys">Click the player, then: Space plays or pauses, ← → step one line, Home and End jump. Drag the slider to scrub.</p>
+  </div>`;
+  const root = host.querySelector(".tracer"), state = root.querySelector(".tr-state"), status = root.querySelector(".tr-status");
+  const slider = root.querySelector("input[type=range]"), count = root.querySelector(".tr-count"), speed = root.querySelector("select");
+  const playBtn = root.querySelector("[data-a=play]"), lineEls = [...root.querySelectorAll(".tr-line")];
+  let at = 0, timer = null;
+
+  const frameKey = (s, i) => s && s.s[i] ? s.s[i][0] + "#" + i : null;
+  function prevVars(i, fi) {
+    /* the same frame (same depth and function) one step earlier, for change highlighting */
+    const p = steps[i - 1], s = steps[i];
+    if (!p || frameKey(p, fi) !== frameKey(s, fi)) return null;
+    return Object.fromEntries(p.s[fi][1]);
+  }
+  function aliasNames(stack) {
+    /* id -> names that hold this list/dict/object, across every frame on the stack */
+    const m = {};
+    const add = (id, label) => { (m[id] = m[id] || []).push(label); };
+    stack.forEach(([fn, vars]) => vars.forEach(([n, v]) => {
+      if (v && v.id) add(v.id, n);
+      if (v && v.l) v.l.forEach((x, k) => { if (x && x.id) add(x.id, `${n}[${k}]`); });
+    }));
+    return m;
+  }
+  function gridHTML(name, v, prev, vars, aliases, pointers) {
+    const num = n => { const x = vars[n]; return pointers && isInt(x) ? +x : null; };
+    const rn = ROW_NAMES.find(n => num(n) !== null && num(n) >= 0 && num(n) < v.l.length);
+    const ri = rn ? num(rn) : null;
+    const cn = ri !== null ? COL_NAMES.find(n => num(n) !== null && num(n) >= 0 && num(n) < v.l[ri].l.length) : null;
+    const ci = cn ? num(cn) : null;
+    const width = Math.max(...v.l.map(r => r.l.length));
+    const firstSeen = {};
+    let h = `<table class="tr-grid"><thead><tr><th></th>${Array.from({ length: width }, (_, c) => `<th>${c === ci ? `<b>${esc(cn)}</b>=` : ""}${c}</th>`).join("")}<th></th></tr></thead><tbody>`;
+    v.l.forEach((row, r) => {
+      const pr = prev && isGridVal(prev) && prev.l[r] ? prev.l[r].l : null;
+      const notes = [];
+      if (row.id in firstSeen) notes.push(`same list as row ${firstSeen[row.id]}`); else firstSeen[row.id] = r;
+      (aliases[row.id] || []).filter(a => a !== `${name}[${r}]` && !a.startsWith(name + "[")).forEach(a => notes.push(`<b>${esc(a)}</b> is this row`));
+      h += `<tr class="${r === ri ? "row-here" : ""}"><th>${r === ri ? `<b>${esc(rn)}</b>=` : ""}${r}</th>` +
+        row.l.map((x, c) => `<td class="cell${r === ri && c === ci ? " here" : ""}${pr && pr[c] !== undefined && pr[c] !== x ? " chg" : ""}">${esc(x)}</td>`).join("") +
+        `${"<td></td>".repeat(width - row.l.length)}<td class="side">${notes.join(" · ")}</td></tr>`;
+    });
+    return h + "</tbody></table>";
+  }
+  function listHTML(name, v, prev, vars, pointers) {
+    if (!v.l.length) return `<span class="txt">[]</span>`;
+    const ptrs = {};
+    Object.entries(vars).forEach(([n, x]) => { if (pointers && n !== name && PTR_NAMES.has(n) && isInt(x) && +x >= 0 && +x < v.l.length) (ptrs[+x] = ptrs[+x] || []).push(n); });
+    const pl = prev && isFlatVal(prev) ? prev.l : null;
+    return `<div class="tr-list">${v.l.map((x, k) => `<div class="tr-box${ptrs[k] ? " here" : ""}${pl && pl[k] !== x ? " chg" : ""}"><span>${esc(x)}</span><span class="ix">${k}</span>${ptrs[k] ? `<span class="ptr">${esc(ptrs[k].join(", "))}</span>` : ""}</div>`).join("")}${v.more ? '<span class="tr-empty">…</span>' : ""}</div>`;
+  }
+  function varHTML(name, v, prev, vars, aliases, inputIds) {
+    /* index labels (r, c, i ...) only mark inputs: parameters and rows of parameters, not results being built */
+    const pointers = !!(v && v.id && inputIds.has(v.id));
+    const changed = prev !== undefined && JSON.stringify(prev) !== JSON.stringify(v);
+    const isNew = prev === undefined;
+    let body, note = "";
+    if (v && v.id && aliases[v.id]) {
+      const others = aliases[v.id].filter(a => a !== name);
+      if (others.length) note = `<span class="tr-note">same ${v.l ? "list" : v.d ? "dict" : "object"} as ${others.map(a => `<code>${esc(a)}</code>`).join(", ")}</span>`;
+    }
+    if (isGridVal(v)) body = gridHTML(name, v, prev, vars, aliases, pointers);
+    else if (isFlatVal(v)) body = listHTML(name, v, prev, vars, pointers);
+    else body = `<span class="txt${changed || isNew ? " chg" : ""}">${esc(valText(v))}</span>`;
+    return `<div class="tr-var"><span class="tr-name">${esc(name)}</span><div class="tr-val">${body}${note}</div></div>`;
+  }
+  function paint() {
+    const done = at === last, s = done ? steps[last - 1] : steps[at];
+    const stack = done ? [] : s.s;
+    lineEls.forEach(el => { el.classList.remove("cur", "ret", "exc"); el.querySelector(".arrow").textContent = ""; });
+    if (!done) {
+      const el = lineEls[s.l - 1];
+      if (el) { el.classList.add("cur"); if (s.e === "r") el.classList.add("ret"); if (s.e === "e") el.classList.add("exc"); el.querySelector(".arrow").textContent = s.e === "r" ? "↩" : s.e === "e" ? "!" : "→"; }
+    }
+    const aliases = aliasNames(stack);
+    const shown = stack.slice(-6);
+    let h = stack.length > 6 ? `<p class="tr-empty">${stack.length - 6} earlier calls are waiting underneath.</p>` : "";
+    h += shown.map(([fn, vars, nargs], k) => {
+      const fi = stack.length - shown.length + k, active = fi === stack.length - 1;
+      const pv = prevVars(at, fi), vmap = Object.fromEntries(vars);
+      const inputIds = new Set();
+      vars.slice(0, nargs).forEach(([, v]) => { if (v && v.id) { inputIds.add(v.id); if (v.l) v.l.forEach(x => { if (x && x.id) inputIds.add(x.id); }); } });
+      const rows = vars.length ? vars.map(([n, v]) => varHTML(n, v, pv ? pv[n] : (at === 0 ? v : undefined), vmap, aliases, inputIds)).join("") : '<span class="tr-empty">no variables yet</span>';
+      return `<div class="tr-frame ${active ? "active" : "outer"}"><span class="tr-fn">${esc(fn)}()${stack.length > 1 ? ` · call ${fi + 1}` : ""}${active ? "" : " · waiting"}</span>${rows}</div>`;
+    }).join("");
+    if (done) h = `<div class="tr-frame active"><span class="tr-fn">Finished</span><div class="tr-var"><span class="tr-name">${trace.error ? "raised" : "result"}</span><div class="tr-val"><span class="txt chg">${esc(trace.error || valText(trace.result))}</span></div></div></div>`;
+    const out = trace.out ? trace.out.slice(0, done ? trace.out.length : s.o) : "";
+    if (out) h += `<span class="stdout-label">Printed so far</span><pre class="stdout">${esc(out)}</pre>`;
+    state.innerHTML = h;
+    const fn = stack.length ? stack[stack.length - 1][0] : "";
+    status.innerHTML = done ? (trace.error ? `Finished: <code>${esc(trace.call)}</code> raised <code>${esc(trace.error)}</code>` : `Finished: <code>${esc(trace.call)}</code> gives <code>${esc(valText(trace.result))}</code>`)
+      : s.e === "r" ? `Line ${s.l}: <code>${esc(fn)}</code> returns <code>${esc(valText(s.v))}</code>`
+      : s.e === "e" ? `Line ${s.l}: <code>${esc(s.x)}</code> is raised in <code>${esc(fn)}</code>`
+      : `Line ${s.l} runs next`;
+    slider.value = at;
+    count.textContent = done ? `Done · ${last} steps` : `Step ${at + 1} of ${last}`;
+    root.querySelector("[data-a=first]").disabled = root.querySelector("[data-a=back]").disabled = at === 0;
+    root.querySelector("[data-a=last]").disabled = root.querySelector("[data-a=fwd]").disabled = done;
+  }
+  function setPlaying(on) {
+    clearInterval(timer); timer = null;
+    if (on) {
+      if (at === last) at = 0;
+      timer = setInterval(() => {
+        if (!root.isConnected) { clearInterval(timer); return; }
+        if (at >= last) { setPlaying(false); return; }
+        at++; paint();
+        if (at >= last) setPlaying(false);
+      }, +speed.value);
+    }
+    playBtn.innerHTML = (on ? ICON.pause : ICON.play) + `<span>${on ? "Pause" : at === last ? "Replay" : "Play"}</span>`;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    status.setAttribute("aria-live", on ? "off" : "polite");   /* don't read every step aloud while playing */
+  }
+  const go = i => { at = Math.max(0, Math.min(last, i)); paint(); if (!timer) setPlaying(false); };
+  const act = a => {
+    if (a === "play") { setPlaying(!timer); paint(); return; }
+    setPlaying(false);
+    go({ first: 0, back: at - 1, fwd: at + 1, last }[a]);
+  };
+  root.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => act(b.dataset.a)));
+  slider.addEventListener("input", () => { setPlaying(false); go(+slider.value); });
+  speed.addEventListener("change", () => { if (timer) setPlaying(true); });
+  root.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target, k = e.key;
+    if (t.tagName === "SELECT") return;
+    if (t.tagName === "INPUT" && k.startsWith("Arrow")) { e.stopPropagation(); return; }   /* the slider steps itself */
+    if (t.tagName === "BUTTON" && (k === " " || k === "Enter")) { e.stopPropagation(); return; }
+    const map = { " ": "play", ArrowRight: "fwd", ArrowLeft: "back", Home: "first", End: "last" };
+    if (!map[k]) return;
+    e.preventDefault(); e.stopPropagation();   /* keep presenter-mode stepping out of it */
+    act(map[k]);
+  });
+  setPlaying(false); paint();
+  return { pause: () => { if (timer) setPlaying(false); }, focus: () => root.focus({ preventScroll: true }) };
 }
 
 /* ---------- views ---------- */
@@ -722,6 +974,7 @@ function render() {
   else if (v === "mock") view.innerHTML = renderMock();
   else view.innerHTML = renderTopic(DATA.topics.find(t => t.id === v));
   highlightAll(view);
+  view.querySelectorAll(".trace-slot").forEach(s => { if (DATA.traces[s.dataset.trace]) s._player = mountTracer(s, DATA.traces[s.dataset.trace]); });
   if (v === "mock") wireMock();
   else if (v !== "home") {
     const t = DATA.topics.find(t => t.id === v);
@@ -749,7 +1002,7 @@ function setPresenter(on) {
   });
   if (!on) document.querySelectorAll(".stop-current").forEach(s => s.classList.remove("stop-current"));
 }
-function stops() { return [...document.querySelectorAll("#view .notes h3, #view .growth, #view .quiz, #view .exercise")]; }
+function stops() { return [...document.querySelectorAll("#view .notes h3, #view .trace-slot, #view .growth, #view .quiz, #view .exercise")]; }
 function step(dir) {
   const list = stops(); if (!list.length) return;
   const cur = list[stopIndex];

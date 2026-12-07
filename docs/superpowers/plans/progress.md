@@ -46,3 +46,7 @@ Recursion rule now matches the practice questions: no for/while/comprehensions, 
 Content: +15 exam-level exercises (loops 3, 2D 3, dicts 2, exceptions 2, recursion 3, classes 2), mock Q1/Q2 replaced (cut_at_stop, fill_gaps); removed 8 easiest exercises; 48 exercises verified.
 Brython bug: float("x") raised TypeError (CPython: ValueError) — runner wraps float for student code; average_valid RED in browser → GREEN.
 Phone: editor 16px under 860px (stops iOS focus zoom), autocorrect off, mock timer sticks below the top strip (RED overlap → GREEN 62px); 375px: 0 overflow, 0 console errors.
+Watch it run (step-by-step player):
+Ruling: traces recorded at build time by CPython (tracer.py) and replayed in the page — Brython's sys.settrace loses function line events once f_locals is read (probe: lines 2-4 of f missing) — cost if wrong: students can't step through their own code, only model solutions and note demos.
+Player: play/pause, step ←/→, Home/End, slider scrub, speed 0.5–4×; grids drawn as tables with r/c cell marker (inputs only), changed cells highlighted, shared rows labelled; call stack shown for recursion; 2 notes demos (by_index, shared_rows) + all 48 exercise solutions (DEMOS picks non-trivial calls).
+Verified: build traces 50 (none truncated); browser — all 783 steps paint, every trace finishes; play/pause/space/arrows/End/Replay; arrows inside the player don't move presenter stops; 375px: 0 overflow across 48 players; 0 new console errors.

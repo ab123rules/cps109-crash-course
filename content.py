@@ -395,6 +395,10 @@ for r in range(len(grid)):
 
 Use `len(grid[r])` for the inner range. It still works when rows have different lengths.
 
+Watch both loops run on a small grid. The first pair of loops never touches the grid; the second changes each cell.
+
+TRACE: by_index
+
 ## Building a new grid
 Build each row as its own list, then append the row.
 
@@ -437,6 +441,8 @@ A shallow copy (`a[:]`, `list(a)`, `a.copy()`) is enough for a flat list of numb
 !! `for x in row: x = 0` does **not** change the grid. `x` is a separate name. Write `grid[r][c] = 0`.
 
 !! `[[0] * 3] * 3` makes three references to the **same** row, so changing one changes all of them. Use `[[0] * 3 for _ in range(3)]`.
+
+TRACE: shared_rows
 
 TIP: If a question says "modify the grid" and the test checks the grid afterwards, change it in place and don't build a copy.
 """,
@@ -2238,3 +2244,37 @@ MOCK[:] = MOCK_EXAM_LEVEL + [e for e in MOCK if e["id"] not in REMOVED]
 for _ex in [e for t in TOPICS for e in t["exercises"]] + MOCK:
     if _ex["id"] in HIDDEN:
         _ex.setdefault("hidden", []).extend(HIDDEN[_ex["id"]])
+
+# ---------- "Watch it run" demos ----------
+# Which call the step-by-step player replays for an exercise. Without an entry the
+# first visible test is used; these replace first tests that are only a base case.
+DEMOS = {
+    "sum_list": {"call": "sum_list([1, 2, 3, 4])"},
+    "reverse_string": {"call": 'reverse_string("abc")'},
+    "factorial": {"call": "factorial(4)"},
+    "steps_to_one": {"call": "steps_to_one(7)"},
+    "mock_is_sorted": {"call": "is_sorted([1, 3, 2, 4])"},
+    "safe_divide": {"call": "safe_divide(1, 0)"},
+    "check_age": {"call": "check_age(-1)"},
+    "withdraw": {"call": "withdraw(50, 80)"},
+    "rectangle": {"setup": "r = Rectangle(3, 4)", "call": "r.area()"},
+    "bank_account": {"setup": 'a = BankAccount("Ana", 100)\na.deposit(50)', "call": "a.get_balance()"},
+    "car": {"setup": 'c = Car("Toyota", "Corolla", 2020)\nc.start_engine()', "call": "str(c)"},
+    "thermostat": {"setup": "t = Thermostat()\nt.set_target(25)\nt.update(17)", "call": "t.mode"},
+    "locker": {"setup": 'a = Locker(1)\nb = Locker(2)\na.store("x")\nswap_contents(a, b)', "call": "(a.contents, b.contents)"},
+}
+for _ex in [e for t in TOPICS for e in t["exercises"]] + MOCK:
+    if _ex["id"] in DEMOS:
+        _ex["demo"] = DEMOS[_ex["id"]]
+
+# Players placed in the notes with a "TRACE: name" line.
+TRACE_DEMOS = {
+    "by_index": {
+        "code": "def times_ten(grid):\n    for row in grid:\n        for x in row:\n            x = x * 10            # only renames x: the grid stays the same\n    for r in range(len(grid)):\n        for c in range(len(grid[r])):\n            grid[r][c] = grid[r][c] * 10   # changes the cell itself\n    return grid\n",
+        "call": "times_ten([[1, 2], [3, 4]])",
+    },
+    "shared_rows": {
+        "code": "def make_grids():\n    shared = [[0] * 3] * 3        # one row, three references to it\n    shared[0][0] = 9\n    separate = []\n    for r in range(3):\n        separate.append([0] * 3)  # a brand-new row each time\n    separate[0][0] = 9\n    return shared, separate\n",
+        "call": "make_grids()",
+    },
+}
