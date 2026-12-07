@@ -201,65 +201,95 @@ td.t { font-family: var(--f-mono); white-space: nowrap; font-variant-numeric: ta
 :root[data-presenter] .presenter-hint { display: block; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
-/* "Watch it run" player */
-.tracer { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
-.tracer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tr-call { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
-.tr-call code { white-space: pre-wrap; }
-.tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.tr-code { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 0; overflow-x: auto; font-family: var(--f-mono); font-size: .82rem; line-height: 1.6; align-self: start; }
-.tr-line { display: grid; grid-template-columns: 2.2em 1.4em max-content; padding-right: 12px; }
-.tr-line .ln { color: var(--muted); text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; user-select: none; }
-.tr-line .arrow { color: var(--accent); font-weight: 700; text-align: center; }
-.tr-line.cur { background: var(--accent-soft); }
-.tr-line.cur .ln { color: var(--accent); font-weight: 600; }
-.tr-line.cur.ret { background: var(--pass-soft); } .tr-line.cur.ret .arrow, .tr-line.cur.ret .ln { color: var(--pass); }
-.tr-line.cur.exc { background: var(--fail-soft); } .tr-line.cur.exc .arrow, .tr-line.cur.exc .ln { color: var(--fail); }
-.tr-state { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.tr-frame { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.tr-frame.outer { opacity: .62; }
-.tr-frame.active { border-color: var(--accent); }
-.tr-fn { font-family: var(--f-mono); font-size: .8rem; font-weight: 600; color: var(--muted); }
-.tr-frame.active .tr-fn { color: var(--accent); }
-.tr-var { display: grid; grid-template-columns: minmax(3.5em, max-content) minmax(0, 1fr); gap: 2px 10px; align-items: start; font-size: .85rem; }
-.tr-name { font-family: var(--f-mono); font-weight: 600; padding-top: 1px; }
-.tr-val { font-family: var(--f-mono); min-width: 0; overflow-x: auto; overflow-wrap: anywhere; }
-.tr-val > .txt { padding: 0 4px; border-radius: 4px; }
-.tr-note { display: block; font-family: var(--f-body); font-size: .76rem; color: var(--muted); }
+/* "Watch it run" player: a code panel and a variables panel, with a narration line between
+   them saying what the last line did. Inside an exercise it sits flat under the solution;
+   in the notes it gets its own panel. */
+.tracer { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.trace-slot .tracer { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.solution .tracer { padding-top: 14px; border-top: 1px dashed var(--line); }
+.tracer:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
+.tr-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.tr-title { font-family: var(--f-display); font-weight: 700; font-size: 1.02rem; }
+.tr-head code { white-space: pre-wrap; }
+.tr-code { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 0; overflow-x: auto; font-family: var(--f-mono); font-size: .82rem; line-height: 1.65; }
+.tr-line { display: grid; grid-template-columns: 2.4em 18px max-content; align-items: center; padding-right: 14px; min-width: max-content; }
+.tr-line .ln { color: var(--muted); text-align: right; padding-right: 2px; font-variant-numeric: tabular-nums; user-select: none; }
+.tr-line .mk { justify-self: center; width: 7px; height: 10px; }
+.tr-line.ran { background: var(--surface-2); }
+.tr-line.ran .mk { background: var(--muted); clip-path: polygon(0 0, 100% 50%, 0 100%, 0 78%, 62% 50%, 0 22%); }
+.tr-line.next { background: var(--accent-soft); }
+.tr-line.next .ln { color: var(--accent); font-weight: 600; }
+.tr-line.next .mk { background: var(--accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.tr-line.next.ret { background: var(--pass-soft); } .tr-line.next.ret .ln { color: var(--pass); } .tr-line.next.ret .mk { background: var(--pass); }
+.tr-line.next.exc { background: var(--fail-soft); } .tr-line.next.exc .ln { color: var(--fail); } .tr-line.next.exc .mk { background: var(--fail); }
+
+.tr-say { display: flex; flex-direction: column; gap: 2px; min-height: 3.3em; }
+.tr-did { margin: 0; font-size: .95rem; font-weight: 500; overflow-wrap: anywhere; }
+.tr-did .tr-ln { color: var(--muted); font-weight: 600; margin-right: 4px; }
+.tr-did b { font-weight: 700; }
+.tr-did .t { color: var(--pass); } .tr-did .f { color: var(--fail); }
+.tr-next { margin: 0; font-size: .85rem; color: var(--muted); }
+.tr-chg { display: inline-block; margin-right: 10px; }
+.tr-chg mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padding: 0 3px; font-family: var(--f-mono); font-size: .88em; }
+
+.tr-state { display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px; min-width: 0; }
+.tr-frame { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; align-items: start; padding: 10px 0 12px; border-top: 1px solid var(--line); }
+.tr-frame:first-child { border-top: 0; }
+.tr-frame.outer, .tr-frame.outer .tr-val > .txt { color: var(--muted); }   /* waiting calls recede without dropping below 4.5:1 */
+.tr-fn { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-family: var(--f-mono); font-size: .8rem; font-weight: 600; color: var(--accent); }
+.tr-frame.outer .tr-fn { color: var(--muted); }
+.tr-fn .st { font-family: var(--f-body); font-weight: 500; font-size: .74rem; color: var(--muted); }
+.tr-var { display: contents; }
+.tr-name { font-family: var(--f-mono); font-weight: 600; font-size: .85rem; line-height: 2em; }
+.tr-val { font-family: var(--f-mono); font-size: .85rem; line-height: 2em; min-width: 0; overflow-x: auto; overflow-wrap: anywhere; }
+.tr-val > .txt { padding: 1px 4px; border-radius: 4px; }
+.tr-note { display: block; font-family: var(--f-body); font-size: .76rem; line-height: 1.4; color: var(--muted); }
+.tr-empty { color: var(--muted); font-size: .85rem; grid-column: 1 / -1; margin: 0; }
 .chg { background: var(--mark); color: var(--mark-ink); }
-@media (prefers-reduced-motion: no-preference) { .chg { animation: tr-flash .6s ease-out; } @keyframes tr-flash { from { box-shadow: 0 0 0 3px var(--mark); } to { box-shadow: 0 0 0 0 transparent; } } }
-.tr-grid { border-collapse: separate; border-spacing: 3px; width: auto; font-size: .85rem; }
-.tr-grid th, .tr-grid td { border: 0; padding: 0; }
-.tr-grid th { background: none; color: var(--muted); font-size: .68rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: center; padding: 0 2px; }
-.tr-grid td.cell { min-width: 2.3em; height: 2em; text-align: center; vertical-align: middle; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 0 5px; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .tr-val .chg, .tr-grid td.cell.chg, .tr-box.chg > span:first-child { animation: tr-pop .5s cubic-bezier(.16, 1, .3, 1); }
+  @keyframes tr-pop { from { transform: scale(1.18); } to { transform: scale(1); } }
+}
+.tr-grid { border-collapse: separate; border-spacing: 3px; width: auto; font-size: .85rem; line-height: 1.2; margin: -3px 0 0 -3px; }
+.tr-grid th, .tr-grid td { border: 0; padding: 0; background: none; }
+.tr-grid th { color: var(--muted); font-family: var(--f-mono); font-size: .68rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: center; padding: 0 3px; white-space: nowrap; }
+.tr-grid th b, .tr-grid td.side b { color: var(--accent); }
+.tr-grid td.cell { min-width: 2.4em; height: 2.1em; text-align: center; vertical-align: middle; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); padding: 0 6px; white-space: nowrap; }
 .tr-grid tr.row-here td.cell { border-color: var(--accent); }
-.tr-grid td.cell.here { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+.tr-grid td.cell.here { box-shadow: 0 0 0 2px var(--accent); font-weight: 700; }
 .tr-grid td.cell.chg { background: var(--mark); color: var(--mark-ink); border-color: var(--mark); }
 .tr-grid td.side { font-family: var(--f-body); font-size: .74rem; color: var(--muted); white-space: nowrap; padding-left: 6px; text-align: left; }
-.tr-grid td.side b { color: var(--accent); font-family: var(--f-mono); }
-.tr-list { display: flex; flex-wrap: wrap; gap: 3px; align-items: flex-start; }
-.tr-box { display: flex; flex-direction: column; align-items: center; min-width: 2.3em; }
-.tr-box > span:first-child { border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 2px 6px; min-width: 100%; text-align: center; white-space: nowrap; }
-.tr-box.here > span:first-child { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+.tr-list { display: flex; flex-wrap: wrap; gap: 3px; align-items: flex-start; line-height: 1.2; padding-top: 3px; }
+.tr-box { display: flex; flex-direction: column; align-items: center; min-width: 2.4em; gap: 1px; }
+.tr-box > span:first-child { border: 1px solid var(--line); border-radius: 5px; background: var(--surface); padding: 4px 6px; min-width: 100%; text-align: center; white-space: nowrap; }
+.tr-box.here > span:first-child { box-shadow: 0 0 0 2px var(--accent); font-weight: 700; }
 .tr-box.chg { background: none; } .tr-box.chg > span:first-child { background: var(--mark); color: var(--mark-ink); border-color: var(--mark); }
 .tr-box .ix { font-size: .66rem; color: var(--muted); }
-.tr-box .ptr { font-size: .68rem; color: var(--accent); font-weight: 600; }
-.tr-empty { color: var(--muted); font-size: .85rem; }
-.tr-status { font-size: .92rem; font-weight: 600; min-height: 1.6em; }
-.tr-status code { font-weight: 600; }
-.tr-controls { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
-.tr-controls .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 40px; padding: 6px 10px; }
-.tr-controls .btn svg { width: 16px; height: 16px; fill: currentColor; }
-.tr-controls .play { min-width: 92px; }
-.tr-controls input[type=range] { flex: 1 1 160px; min-width: 120px; accent-color: var(--accent); }
-.tr-count { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tr-controls select { font: inherit; font-size: .85rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 36px; }
+.tr-box .ptr { font-size: .7rem; color: var(--accent); font-weight: 600; }
+.tr-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .76rem; color: var(--muted); margin: -4px 0 0; }
+.tr-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tr-legend i { width: 14px; height: 12px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface); }
+.tr-legend i.lg-here { box-shadow: 0 0 0 2px var(--accent); border-color: transparent; }
+.tr-legend i.lg-chg { background: var(--mark); border-color: var(--mark); }
+.tr-legend i.lg-next { background: var(--accent-soft); border-color: var(--accent); }
+
+.tr-timeline { display: flex; align-items: center; gap: 12px; }
+.tr-timeline input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
+.tr-count { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 9.5em; text-align: right; }
+.tr-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tr-controls .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 44px; padding: 6px 10px; }
+.tr-controls .btn svg { width: 15px; height: 15px; fill: currentColor; }
+.tr-controls .play { min-width: 104px; }
+.tr-speed { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+.tr-speed select { font: inherit; font-size: .85rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 40px; }
 .tr-keys { margin: 0; font-size: .78rem; color: var(--muted); }
 .trace-slot { scroll-margin-top: 24px; }
 
 @media (max-width: 860px) {
   .trace-slot { scroll-margin-top: 88px; }
   .tr-keys { display: none; }
+  .tr-controls { gap: 6px; }
+  .tr-controls .play { min-width: 84px; }   /* five transport buttons fit one row at 375px */
   .presenter-toggle { width: auto; flex: none; gap: 8px; white-space: nowrap; }
   .editor { font-size: 16px; }   /* below 16px, iOS zooms the page when the editor gets focus */
   .timer { top: calc(env(safe-area-inset-top, 0px) + var(--rail-h, 64px)); }   /* sit below the sticky top strip */
@@ -616,12 +646,14 @@ function wireExercise(ex, onResult) {
 /* ---------- "Watch it run" player ----------
    Replays a trace recorded by tracer.py at build time (CPython). Each step is the moment
    before a line runs ("l"), a function returning ("r"), or an exception passing through ("e").
-   Values: repr string, {l:[...],id} list, {t:[...]} tuple, {d:[[k,v]],id} dict, {o,a,id} object. */
+   Values: repr string, {l:[...],id} list, {t:[...]} tuple, {d:[[k,v]],id} dict, {o,a,id} object.
+   Stack entries: [function, [[name, value], ...], number of parameters]. */
 const ROW_NAMES = ["r", "row", "i"], COL_NAMES = ["c", "col", "j"];
 const PTR_NAMES = new Set(["i", "j", "k", "r", "c", "idx", "index", "pos", "best", "lo", "hi", "mid", "left", "right", "start", "end", "col", "row"]);
 const isInt = v => typeof v === "string" && /^-?\d+$/.test(v);
 const isGridVal = v => v && v.l && v.l.length > 0 && v.l.every(r => r && r.l && r.l.every(x => typeof x === "string"));
 const isFlatVal = v => v && v.l && v.l.every(x => typeof x === "string");
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function valText(v) {
   if (typeof v === "string") return v;
   if (v.l) return "[" + v.l.map(valText).join(", ") + (v.more ? ", …" : "") + "]";
@@ -630,6 +662,7 @@ function valText(v) {
   if (v.o) return v.o + "(" + v.a.map(([k, x]) => k + "=" + valText(x)).join(", ") + ")";
   return String(v);
 }
+const shortText = (v, n = 44) => { const t = valText(v); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 const ICON = {
   first: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg>',
   back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 2v12L3 8z"/></svg>',
@@ -643,36 +676,105 @@ function mountTracer(host, trace) {
   const lines = trace.code.replace(/\n$/, "").split("\n");
   const call = (trace.setup ? trace.setup + "\n" : "") + trace.call;
   host.innerHTML = `<div class="tracer" tabindex="0" role="group" aria-label="Step-by-step run of ${esc(trace.call)}">
-    <div class="tr-call"><span class="stdout-label">Running</span><code>${esc(call)}</code></div>
-    <div class="tr-body">
-      <pre class="tr-code">${lines.map((l, i) => `<div class="tr-line" data-ln="${i + 1}"><span class="ln">${i + 1}</span><span class="arrow"></span><span>${hl(l) || " "}</span></div>`).join("")}</pre>
-      <div class="tr-state"></div>
-    </div>
-    <div class="tr-status" aria-live="polite"></div>
+    <div class="tr-head"><span class="tr-title">Step through</span><code>${esc(call)}</code></div>
+    <pre class="tr-code">${lines.map((l, i) => `<div class="tr-line"><span class="ln">${i + 1}</span><span class="mk"></span><span>${hl(l) || " "}</span></div>`).join("")}</pre>
+    <div class="tr-say" aria-live="polite"><p class="tr-did"></p><p class="tr-next"></p></div>
+    <div class="tr-state"></div>
+    <div class="tr-legend" aria-hidden="true"><span><i class="lg-next"></i>line that runs next</span><span><i class="lg-chg"></i>just changed</span><span><i class="lg-here"></i>where an index points</span></div>
+    <div class="tr-timeline"><input type="range" min="0" max="${last}" value="0" aria-label="Step"><span class="tr-count"></span></div>
     <div class="tr-controls">
       <button class="btn" data-a="first" aria-label="Back to the start" title="Start (Home)">${ICON.first}</button>
       <button class="btn" data-a="back" aria-label="Step back" title="Step back (←)">${ICON.back}</button>
       <button class="btn primary play" data-a="play" title="Play or pause (Space)">${ICON.play}<span>Play</span></button>
       <button class="btn" data-a="fwd" aria-label="Step forward" title="Step forward (→)">${ICON.fwd}</button>
       <button class="btn" data-a="last" aria-label="Jump to the end" title="End (End)">${ICON.last}</button>
-      <input type="range" min="0" max="${last}" value="0" aria-label="Step">
-      <span class="tr-count"></span>
-      <select aria-label="Speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="180">4×</option></select>
+      <label class="tr-speed">Speed <select><option value="1600">0.5×</option><option value="900" selected>1×</option><option value="450">2×</option><option value="200">4×</option></select></label>
     </div>
-    <p class="tr-keys">Click the player, then: Space plays or pauses, ← → step one line, Home and End jump. Drag the slider to scrub.</p>
+    <p class="tr-keys">Click the player, then Space plays or pauses, ← and → step one line, Home and End jump.</p>
   </div>`;
-  const root = host.querySelector(".tracer"), state = root.querySelector(".tr-state"), status = root.querySelector(".tr-status");
+  const root = host.querySelector(".tracer"), state = root.querySelector(".tr-state");
+  const didEl = root.querySelector(".tr-did"), nextEl = root.querySelector(".tr-next"), say = root.querySelector(".tr-say");
   const slider = root.querySelector("input[type=range]"), count = root.querySelector(".tr-count"), speed = root.querySelector("select");
   const playBtn = root.querySelector("[data-a=play]"), lineEls = [...root.querySelectorAll(".tr-line")];
   let at = 0, timer = null;
 
   const frameKey = (s, i) => s && s.s[i] ? s.s[i][0] + "#" + i : null;
+  const top = s => s.s[s.s.length - 1];
+  const indent = ln => (lines[ln - 1] || "").match(/^\s*/)[0].length;
+  const varsOf = f => Object.fromEntries(f[1]);
+  const argsText = f => f[0] + "(" + f[1].slice(0, f[2]).filter(([n]) => n !== "self").map(([n, v]) => `${n}=${shortText(v, 30)}`).join(", ") + ")";
   function prevVars(i, fi) {
     /* the same frame (same depth and function) one step earlier, for change highlighting */
     const p = steps[i - 1], s = steps[i];
     if (!p || frameKey(p, fi) !== frameKey(s, fi)) return null;
-    return Object.fromEntries(p.s[fi][1]);
+    return varsOf(p.s[fi]);
   }
+
+  /* ----- narration: what the previous line did, in words ----- */
+  function changes(before, after) {
+    const out = [];
+    Object.entries(after).forEach(([n, v]) => {
+      const b = before[n];
+      if (b === undefined) { out.push(`<code>${esc(n)}</code> = <mark>${esc(shortText(v))}</mark>`); return; }
+      if (same(b, v)) return;
+      if (isGridVal(b) && isGridVal(v) && b.l.length === v.l.length) {
+        const cells = [];
+        v.l.forEach((row, r) => row.l.forEach((x, c) => { const o = b.l[r].l[c]; if (o !== undefined && o !== x) cells.push([r, c, o, x]); }));
+        if (cells.length && cells.length <= 3 && v.l.every((row, r) => row.l.length === b.l[r].l.length)) {
+          cells.forEach(([r, c, o, x]) => out.push(`<code>${esc(n)}[${r}][${c}]</code> ${esc(o)} → <mark>${esc(x)}</mark>`));
+          if (cells.length > 1 && new Set(cells.map(x => v.l[x[0]].id)).size === 1) out.push(`${cells.length} rows changed at once because they are one list`);
+          return;
+        }
+      }
+      if (b.l && v.l && v.l.length === b.l.length + 1 && same(b.l, v.l.slice(0, -1))) {
+        out.push(`<mark>${esc(shortText(v.l[v.l.length - 1], 30))}</mark> added to <code>${esc(n)}</code>`); return;
+      }
+      if (b.d && v.d) {
+        const bm = Object.fromEntries(b.d);
+        const diff = v.d.filter(([k, x]) => !(k in bm) || !same(bm[k], x));
+        if (diff.length === 1) { const [k, x] = diff[0]; out.push(`<code>${esc(n)}[${esc(k)}]</code> ${k in bm ? esc(shortText(bm[k], 20)) + " → " : "= "}<mark>${esc(shortText(x, 30))}</mark>`); return; }
+      }
+      if (b.o && v.o) {
+        const bm = Object.fromEntries(b.a);
+        v.a.filter(([k, x]) => !same(bm[k], x)).forEach(([k, x]) => out.push(`<code>${esc(n)}.${esc(k)}</code> ${bm[k] === undefined ? "=" : esc(shortText(bm[k], 20)) + " →"} <mark>${esc(shortText(x, 30))}</mark>`));
+        return;
+      }
+      out.push(`<code>${esc(n)}</code> ${typeof b === "string" && typeof v === "string" ? esc(b) + " → " : "is now "}<mark>${esc(shortText(v))}</mark>`);
+    });
+    return out.slice(0, 4).map(x => `<span class="tr-chg">${x}</span>`).join("");
+  }
+  function lineMeaning(ln, nextLn) {
+    /* if/elif/while: was the condition true? for: did the loop end? */
+    const text = (lines[ln - 1] || "").replace(/#.*$/, "").trim();
+    const m = text.match(/^(if|elif|while)\s+(.+):$/);
+    if (m) {
+      const yes = nextLn > ln && indent(nextLn) > indent(ln);
+      return `<code>${esc(m[2])}</code> is <b class="${yes ? "t" : "f"}">${yes ? "True" : "False"}</b>` + (m[1] === "while" && !yes ? ", so the loop stops" : "");
+    }
+    if (/^for\s.+:$/.test(text) && !(nextLn > ln && indent(nextLn) > indent(ln))) return "the loop has no items left, so it ends";
+    return "";
+  }
+  function narrate(i) {
+    if (i === last) {
+      return [trace.error ? `<code>${esc(trace.call)}</code> stopped with <b class="f">${esc(trace.error)}</b>`
+                          : `Done. <code>${esc(trace.call)}</code> gives <mark>${esc(shortText(trace.result, 60))}</mark>`, "Press Replay to watch it again."];
+    }
+    const s = steps[i], p = steps[i - 1], f = top(s);
+    const next = s.e === "r" ? (s.s.length > 1 ? `Python goes back to <code>${esc(argsText(s.s[s.s.length - 2]))}</code>, which made this call.` : "That value is the answer.")
+               : s.e === "e" ? "The error leaves this function." : `Line ${s.l} runs next.`;
+    if (s.e === "r") return [`<code>${esc(argsText(f))}</code> returns <mark>${esc(shortText(s.v, 60))}</mark>`, next];
+    if (s.e === "e") return [`<span class="tr-ln">Line ${s.l}</span> raises <b class="f">${esc(s.x)}</b>`, next];
+    if (!p) return [`Python calls <code>${esc(argsText(f))}</code>`, next];
+    if (s.s.length > p.s.length) return [`<span class="tr-ln">Line ${p.l}</span> calls <code>${esc(argsText(f))}</code>`, next];
+    if (s.s.length < p.s.length) {
+      const got = p.e === "r" ? ` with <mark>${esc(shortText(p.v, 40))}</mark>` : "";
+      return [`Back in <code>${esc(f[0])}</code>${got} ${changes(varsOf(p.s[s.s.length - 1]), varsOf(f))}`, next];
+    }
+    const what = [lineMeaning(p.l, s.l), changes(varsOf(top(p)), varsOf(f))].filter(Boolean).join(" ");
+    return [`<span class="tr-ln">Line ${p.l} ran:</span> ${what || "nothing changed yet"}`, next];
+  }
+
+  /* ----- variables ----- */
   function aliasNames(stack) {
     /* id -> names that hold this list/dict/object, across every frame on the stack */
     const m = {};
@@ -691,13 +793,13 @@ function mountTracer(host, trace) {
     const ci = cn ? num(cn) : null;
     const width = Math.max(...v.l.map(r => r.l.length));
     const firstSeen = {};
-    let h = `<table class="tr-grid"><thead><tr><th></th>${Array.from({ length: width }, (_, c) => `<th>${c === ci ? `<b>${esc(cn)}</b>=` : ""}${c}</th>`).join("")}<th></th></tr></thead><tbody>`;
+    let h = `<table class="tr-grid"><thead><tr><th></th>${Array.from({ length: width }, (_, c) => `<th>${c === ci ? `<b>${esc(cn)}</b> ` : ""}${c}</th>`).join("")}<th></th></tr></thead><tbody>`;
     v.l.forEach((row, r) => {
       const pr = prev && isGridVal(prev) && prev.l[r] ? prev.l[r].l : null;
       const notes = [];
       if (row.id in firstSeen) notes.push(`same list as row ${firstSeen[row.id]}`); else firstSeen[row.id] = r;
-      (aliases[row.id] || []).filter(a => a !== `${name}[${r}]` && !a.startsWith(name + "[")).forEach(a => notes.push(`<b>${esc(a)}</b> is this row`));
-      h += `<tr class="${r === ri ? "row-here" : ""}"><th>${r === ri ? `<b>${esc(rn)}</b>=` : ""}${r}</th>` +
+      (aliases[row.id] || []).filter(a => !a.startsWith(name + "[")).forEach(a => notes.push(`<b>${esc(a)}</b> is this row`));
+      h += `<tr class="${r === ri ? "row-here" : ""}"><th>${r === ri ? `<b>${esc(rn)}</b> ` : ""}${r}</th>` +
         row.l.map((x, c) => `<td class="cell${r === ri && c === ci ? " here" : ""}${pr && pr[c] !== undefined && pr[c] !== x ? " chg" : ""}">${esc(x)}</td>`).join("") +
         `${"<td></td>".repeat(width - row.l.length)}<td class="side">${notes.join(" · ")}</td></tr>`;
     });
@@ -708,51 +810,51 @@ function mountTracer(host, trace) {
     const ptrs = {};
     Object.entries(vars).forEach(([n, x]) => { if (pointers && n !== name && PTR_NAMES.has(n) && isInt(x) && +x >= 0 && +x < v.l.length) (ptrs[+x] = ptrs[+x] || []).push(n); });
     const pl = prev && isFlatVal(prev) ? prev.l : null;
-    return `<div class="tr-list">${v.l.map((x, k) => `<div class="tr-box${ptrs[k] ? " here" : ""}${pl && pl[k] !== x ? " chg" : ""}"><span>${esc(x)}</span><span class="ix">${k}</span>${ptrs[k] ? `<span class="ptr">${esc(ptrs[k].join(", "))}</span>` : ""}</div>`).join("")}${v.more ? '<span class="tr-empty">…</span>' : ""}</div>`;
+    return `<div class="tr-list">${v.l.map((x, k) => `<div class="tr-box${ptrs[k] ? " here" : ""}${pl && pl[k] !== x ? " chg" : ""}"><span>${esc(x)}</span><span class="ix">${k}</span>${ptrs[k] ? `<span class="ptr">${esc(ptrs[k].join(", "))}</span>` : ""}</div>`).join("")}${v.more ? '<span class="tr-note">…</span>' : ""}</div>`;
   }
   function varHTML(name, v, prev, vars, aliases, inputIds) {
     /* index labels (r, c, i ...) only mark inputs: parameters and rows of parameters, not results being built */
     const pointers = !!(v && v.id && inputIds.has(v.id));
-    const changed = prev !== undefined && JSON.stringify(prev) !== JSON.stringify(v);
-    const isNew = prev === undefined;
+    const changed = prev === undefined || !same(prev, v);
     let body, note = "";
     if (v && v.id && aliases[v.id]) {
       const others = aliases[v.id].filter(a => a !== name);
-      if (others.length) note = `<span class="tr-note">same ${v.l ? "list" : v.d ? "dict" : "object"} as ${others.map(a => `<code>${esc(a)}</code>`).join(", ")}</span>`;
+      if (others.length) note = `<span class="tr-note">the same ${v.l ? "list" : v.d ? "dict" : "object"} as ${others.map(a => `<code>${esc(a)}</code>`).join(", ")}</span>`;
     }
     if (isGridVal(v)) body = gridHTML(name, v, prev, vars, aliases, pointers);
     else if (isFlatVal(v)) body = listHTML(name, v, prev, vars, pointers);
-    else body = `<span class="txt${changed || isNew ? " chg" : ""}">${esc(valText(v))}</span>`;
+    else body = `<span class="txt${changed ? " chg" : ""}">${esc(valText(v))}</span>`;
     return `<div class="tr-var"><span class="tr-name">${esc(name)}</span><div class="tr-val">${body}${note}</div></div>`;
   }
+
   function paint() {
-    const done = at === last, s = done ? steps[last - 1] : steps[at];
-    const stack = done ? [] : s.s;
-    lineEls.forEach(el => { el.classList.remove("cur", "ret", "exc"); el.querySelector(".arrow").textContent = ""; });
-    if (!done) {
+    const done = at === last, s = done ? null : steps[at], p = steps[at - 1];
+    lineEls.forEach(el => el.classList.remove("ran", "next", "ret", "exc"));
+    if (s) {
       const el = lineEls[s.l - 1];
-      if (el) { el.classList.add("cur"); if (s.e === "r") el.classList.add("ret"); if (s.e === "e") el.classList.add("exc"); el.querySelector(".arrow").textContent = s.e === "r" ? "↩" : s.e === "e" ? "!" : "→"; }
+      if (el) { el.classList.add("next"); if (s.e === "r") el.classList.add("ret"); if (s.e === "e") el.classList.add("exc"); }
+      if (p && p.s.length === s.s.length && s.e === "l" && p.l !== s.l && lineEls[p.l - 1]) lineEls[p.l - 1].classList.add("ran");
     }
+    const stack = s ? s.s : [];
     const aliases = aliasNames(stack);
     const shown = stack.slice(-6);
     let h = stack.length > 6 ? `<p class="tr-empty">${stack.length - 6} earlier calls are waiting underneath.</p>` : "";
-    h += shown.map(([fn, vars, nargs], k) => {
+    h += shown.map((fr, k) => {
+      const [fn, vars, nargs] = fr;
       const fi = stack.length - shown.length + k, active = fi === stack.length - 1;
       const pv = prevVars(at, fi), vmap = Object.fromEntries(vars);
       const inputIds = new Set();
       vars.slice(0, nargs).forEach(([, v]) => { if (v && v.id) { inputIds.add(v.id); if (v.l) v.l.forEach(x => { if (x && x.id) inputIds.add(x.id); }); } });
-      const rows = vars.length ? vars.map(([n, v]) => varHTML(n, v, pv ? pv[n] : (at === 0 ? v : undefined), vmap, aliases, inputIds)).join("") : '<span class="tr-empty">no variables yet</span>';
-      return `<div class="tr-frame ${active ? "active" : "outer"}"><span class="tr-fn">${esc(fn)}()${stack.length > 1 ? ` · call ${fi + 1}` : ""}${active ? "" : " · waiting"}</span>${rows}</div>`;
+      const rows = vars.length ? vars.map(([n, v]) => varHTML(n, v, pv ? pv[n] : (at === 0 ? v : undefined), vmap, aliases, inputIds)).join("") : '<p class="tr-empty">No variables yet.</p>';
+      const st = active ? (stack.length > 1 ? "running now" : "") : "waiting for the call below";
+      return `<div class="tr-frame ${active ? "active" : "outer"}"><div class="tr-fn"><span>${esc(argsText(fr))}</span>${st ? `<span class="st">${st}</span>` : ""}</div>${rows}</div>`;
     }).join("");
-    if (done) h = `<div class="tr-frame active"><span class="tr-fn">Finished</span><div class="tr-var"><span class="tr-name">${trace.error ? "raised" : "result"}</span><div class="tr-val"><span class="txt chg">${esc(trace.error || valText(trace.result))}</span></div></div></div>`;
+    if (done) h = `<div class="tr-frame active"><div class="tr-fn"><span>Finished</span></div><div class="tr-var"><span class="tr-name">${trace.error ? "raised" : "result"}</span><div class="tr-val"><span class="txt chg">${esc(trace.error || valText(trace.result))}</span></div></div></div>`;
     const out = trace.out ? trace.out.slice(0, done ? trace.out.length : s.o) : "";
-    if (out) h += `<span class="stdout-label">Printed so far</span><pre class="stdout">${esc(out)}</pre>`;
+    if (out) h += `<div class="tr-frame"><div class="tr-fn"><span>Printed so far</span></div><pre class="stdout" style="grid-column:1/-1">${esc(out)}</pre></div>`;
     state.innerHTML = h;
-    const fn = stack.length ? stack[stack.length - 1][0] : "";
-    status.innerHTML = done ? (trace.error ? `Finished: <code>${esc(trace.call)}</code> raised <code>${esc(trace.error)}</code>` : `Finished: <code>${esc(trace.call)}</code> gives <code>${esc(valText(trace.result))}</code>`)
-      : s.e === "r" ? `Line ${s.l}: <code>${esc(fn)}</code> returns <code>${esc(valText(s.v))}</code>`
-      : s.e === "e" ? `Line ${s.l}: <code>${esc(s.x)}</code> is raised in <code>${esc(fn)}</code>`
-      : `Line ${s.l} runs next`;
+    const [did, next] = narrate(at);
+    didEl.innerHTML = did; nextEl.innerHTML = next;
     slider.value = at;
     count.textContent = done ? `Done · ${last} steps` : `Step ${at + 1} of ${last}`;
     root.querySelector("[data-a=first]").disabled = root.querySelector("[data-a=back]").disabled = at === 0;
@@ -761,7 +863,7 @@ function mountTracer(host, trace) {
   function setPlaying(on) {
     clearInterval(timer); timer = null;
     if (on) {
-      if (at === last) at = 0;
+      if (at === last) { at = 0; paint(); }
       timer = setInterval(() => {
         if (!root.isConnected) { clearInterval(timer); return; }
         if (at >= last) { setPlaying(false); return; }
@@ -771,11 +873,11 @@ function mountTracer(host, trace) {
     }
     playBtn.innerHTML = (on ? ICON.pause : ICON.play) + `<span>${on ? "Pause" : at === last ? "Replay" : "Play"}</span>`;
     playBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    status.setAttribute("aria-live", on ? "off" : "polite");   /* don't read every step aloud while playing */
+    say.setAttribute("aria-live", on ? "off" : "polite");   /* don't read every step aloud while playing */
   }
   const go = i => { at = Math.max(0, Math.min(last, i)); paint(); if (!timer) setPlaying(false); };
   const act = a => {
-    if (a === "play") { setPlaying(!timer); paint(); return; }
+    if (a === "play") { setPlaying(!timer); return; }
     setPlaying(false);
     go({ first: 0, back: at - 1, fwd: at + 1, last }[a]);
   };
